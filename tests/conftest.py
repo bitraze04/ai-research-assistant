@@ -5,6 +5,11 @@ os.environ["APP_ENV"] = "test"
 os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256-signing"
 os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
 
+# Never read the developer's real .env (it holds real keys) during tests.
+from app.core.config import Settings  # noqa: E402
+
+Settings.model_config["env_file"] = None
+
 from collections.abc import Callable, Iterator  # noqa: E402
 
 import pytest  # noqa: E402
@@ -14,8 +19,10 @@ from sqlalchemy.orm import Session, sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
 import app.models  # noqa: E402, F401
+from app.ai.llm.fake import FakeLLMProvider  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.db.session import get_db  # noqa: E402
+from app.dependencies.llm import get_llm_provider  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -42,7 +49,12 @@ def session_factory(engine) -> sessionmaker[Session]:
 
 
 @pytest.fixture()
-def client(session_factory) -> Iterator[TestClient]:
+def fake_llm() -> FakeLLMProvider:
+    return FakeLLMProvider()
+
+
+@pytest.fixture()
+def client(session_factory, fake_llm) -> Iterator[TestClient]:
     def override_get_db() -> Iterator[Session]:
         db = session_factory()
         try:
@@ -51,6 +63,7 @@ def client(session_factory) -> Iterator[TestClient]:
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_llm_provider] = lambda: fake_llm
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

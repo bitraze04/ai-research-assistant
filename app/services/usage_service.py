@@ -1,0 +1,104 @@
+import logging
+import uuid
+from decimal import ROUND_HALF_UP, Decimal
+
+from sqlalchemy.orm import Session
+
+from app.ai.llm.base import LLMError, LLMProvider, LLMResult
+from app.core.config import get_settings
+from app.models.usage import LLMCallStatus, LLMUsage
+from app.models.user import User
+from app.repositories.usage_repository import UsageRepository
+from app.schemas.usage import ModelUsage, UsageSummary
+
+logger = logging.getLogger(__name__)
+
+
+def estimate_cost_micro_usd(input_tokens: int, output_tokens: int) -> int:
+    settings = get_settings()
+    # tokens * (USD per million tokens) = micro-USD exactly.
+    cost = input_tokens * settings.llm_input_cost_per_mtok + output_tokens * settings.llm_output_cost_per_mtok
+    return int(cost.to_integral_value(rounding=ROUND_HALF_UP))
+
+
+class UsageService:
+    def __init__(self, db: Session):
+        self.db = db
+        self.repo = UsageRepository(db)
+
+    def record_success(
+        self, *, user_id: uuid.UUID, session_id: uuid.UUID | None, purpose: str, provider: LLMProvider, result: LLMResult
+    ) -> None:
+        self.repo.add(
+            LLMUsage(
+                user_id=user_id,
+                session_id=session_id,
+                purpose=purpose,
+                provider=provider.name,
+                model=result.model,
+                status=LLMCallStatus.SUCCESS,
+                input_tokens=result.input_tokens,
+                output_tokens=result.output_tokens,
+                latency_ms=result.latency_ms,
+                cost_micro_usd=estimate_cost_micro_usd(result.input_tokens, result.output_tokens),
+            )
+        )
+
+    def record_failure(
+        self,
+        *,
+        user_id: uuid.UUID,
+        session_id: uuid.UUID | None,
+        purpose: str,
+        provider: LLMProvider,
+        error: LLMError,
+        result: LLMResult | None = None,
+    ) -> None:
+        """Record a failed call in its own transaction; never raises.
+
+        Pass `result` when the model answered but the answer was unusable, so
+        the tokens it consumed are still counted.
+        """
+        try:
+            self.repo.add(
+                LLMUsage(
+                    user_id=user_id,
+                    session_id=session_id,
+                    purpose=purpose,
+                    provider=provider.name,
+                    model=result.model if result else provider.model,
+                    status=LLMCallStatus.ERROR,
+                    error_code=error.code,
+                    input_tokens=result.input_tokens if result else 0,
+                    output_tokens=result.output_tokens if result else 0,
+                    latency_ms=result.latency_ms if result else 0,
+                    cost_micro_usd=estimate_cost_micro_usd(result.input_tokens, result.output_tokens) if result else 0,
+                )
+            )
+            self.db.commit()
+        except Exception:  # accounting must not mask the original error
+            self.db.rollback()
+            logger.exception("Failed to record LLM usage failure")
+
+    def summary(self, user: User) -> UsageSummary:
+        rows = self.repo.summary_by_model(user.id)
+        models = [
+            ModelUsage(
+                model=r["model"],
+                requests=r["requests"],
+                failed_requests=r["failed_requests"] or 0,
+                input_tokens=r["input_tokens"] or 0,
+                output_tokens=r["output_tokens"] or 0,
+                estimated_cost_usd=Decimal(r["cost_micro_usd"] or 0) / 1_000_000,
+                avg_latency_ms=round(float(r["avg_latency_ms"] or 0)),
+            )
+            for r in rows
+        ]
+        return UsageSummary(
+            requests=sum(m.requests for m in models),
+            failed_requests=sum(m.failed_requests for m in models),
+            input_tokens=sum(m.input_tokens for m in models),
+            output_tokens=sum(m.output_tokens for m in models),
+            estimated_cost_usd=sum((m.estimated_cost_usd for m in models), Decimal(0)),
+            by_model=models,
+        )

@@ -3,9 +3,19 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response, status
 
+from app.ai.llm.base import LLMProvider
 from app.dependencies.auth import CurrentUser, DbSession
-from app.schemas.chat import ChatSessionCreate, ChatSessionDetail, ChatSessionRead, MessageCreate, MessageRead
+from app.dependencies.llm import get_llm_provider
+from app.schemas.chat import (
+    AskResponse,
+    ChatSessionCreate,
+    ChatSessionDetail,
+    ChatSessionRead,
+    MessageCreate,
+    MessageRead,
+)
 from app.schemas.common import Pagination, pagination_params
+from app.services.assistant_service import AssistantService
 from app.services.chat_service import ChatService
 
 router = APIRouter(prefix="/chat/sessions", tags=["chat"])
@@ -39,7 +49,33 @@ def delete_session(session_id: uuid.UUID, user: CurrentUser, db: DbSession) -> R
 
 @router.post("/{session_id}/messages", response_model=MessageRead, status_code=status.HTTP_201_CREATED)
 def add_message(session_id: uuid.UUID, data: MessageCreate, user: CurrentUser, db: DbSession):
+    """Store a user message without asking the model (use `/ask` for a reply)."""
     return ChatService(db).add_user_message(user, session_id, data)
+
+
+@router.post(
+    "/{session_id}/ask",
+    response_model=AskResponse,
+    responses={
+        429: {"description": "LLM provider rate limit reached (see Retry-After)."},
+        502: {"description": "The model returned an unusable response."},
+        503: {"description": "LLM not configured or temporarily unavailable."},
+    },
+)
+def ask(
+    session_id: uuid.UUID,
+    data: MessageCreate,
+    user: CurrentUser,
+    db: DbSession,
+    provider: Annotated[LLMProvider, Depends(get_llm_provider)],
+):
+    """Send a message and get the assistant's reply.
+
+    Both messages are saved only if the model succeeds; on any error nothing is
+    stored, so the request can be retried. The first exchange in a session with
+    the default title also generates a title automatically.
+    """
+    return AssistantService(db, provider).ask(user, session_id, data)
 
 
 @router.get("/{session_id}/messages", response_model=list[MessageRead])

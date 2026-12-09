@@ -6,8 +6,11 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.models.chat import MessageRole
 
 
+DEFAULT_SESSION_TITLE = "New conversation"
+
+
 class ChatSessionCreate(BaseModel):
-    title: str = Field(default="New conversation", min_length=1, max_length=255)
+    title: str = Field(default=DEFAULT_SESSION_TITLE, min_length=1, max_length=255)
 
     @field_validator("title")
     @classmethod
@@ -52,3 +55,32 @@ class MessageRead(BaseModel):
 
 class ChatSessionDetail(ChatSessionRead):
     messages: list[MessageRead]
+
+
+class CallUsage(BaseModel):
+    model: str
+    input_tokens: int
+    output_tokens: int
+    latency_ms: int
+
+
+class AskResponse(BaseModel):
+    user_message: MessageRead
+    assistant_message: MessageRead
+    session_title: str
+    truncated: bool = Field(description="True if the reply was cut off at the output token limit.")
+    usage: CallUsage
+
+
+class GeneratedTitle(BaseModel):
+    """Structured output schema for automatic session titles."""
+
+    title: str = Field(min_length=1, max_length=120)
+
+    @field_validator("title")
+    @classmethod
+    def clean(cls, value: str) -> str:
+        value = value.strip().strip("\"'").rstrip(".!?:;").strip()
+        if not value:
+            raise ValueError("Title must not be blank.")
+        return value

@@ -1,7 +1,8 @@
+from decimal import Decimal
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +24,20 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = Field(default=30, gt=0)
 
     max_document_size_bytes: int = Field(default=25 * 1024 * 1024, gt=0)
+
+    # LLM provider: any OpenAI-compatible API (Groq, Gemini, OpenRouter, OpenAI, ...).
+    llm_api_key: SecretStr | None = None
+    llm_base_url: str = "https://api.groq.com/openai/v1"
+    llm_model: str = "openai/gpt-oss-120b"
+    llm_timeout_seconds: float = Field(default=60.0, gt=0)
+    llm_max_retries: int = Field(default=2, ge=0, le=5)
+    llm_temperature: float = Field(default=0.3, ge=0, le=2)
+    llm_max_output_tokens: int = Field(default=2048, gt=0)
+    # Approximate token budget for the conversation history sent to the model.
+    llm_context_token_budget: int = Field(default=6000, gt=0)
+    # Prices in USD per million tokens, for cost estimates (0 on free tiers).
+    llm_input_cost_per_mtok: Decimal = Field(default=Decimal("0"), ge=0)
+    llm_output_cost_per_mtok: Decimal = Field(default=Decimal("0"), ge=0)
 
 
 @lru_cache

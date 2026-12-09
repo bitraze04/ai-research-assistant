@@ -7,8 +7,10 @@ concepts: LLM integration, tool calling, Retrieval-Augmented Generation
 (RAG), agents, workflow orchestration, memory, MCP, browser automation,
 evaluation, and deployment.
 
-> **Project status:** Phase 1 (backend foundation) is implemented. See
-> [Phase 1 implementation notes](#phase-1-implementation-notes). Later
+> **Project status:** Phase 1 (backend foundation) and Phase 2 (LLM
+> integration) are implemented. See
+> [Phase 1 implementation notes](#phase-1-implementation-notes) and
+> [Phase 2 implementation notes](#phase-2-implementation-notes). Later
 > capabilities in this README are planned; they should not be considered
 > implemented until their phases are completed.
 
@@ -616,6 +618,54 @@ Decisions made while implementing Phase 1:
 -   **Pagination:** list endpoints take `limit` (1–100, default 50) and
     `offset`.
 -   **Timestamps** are always UTC and timezone-aware in responses.
+
+### Phase 2 implementation notes
+
+-   **Provider:** any OpenAI-compatible API, configured entirely in
+    `.env` (`LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`; see
+    `.env.example`). The default is Groq's free tier with
+    `openai/gpt-oss-120b`. Switching provider or model needs no code
+    change. Free keys: <https://console.groq.com/keys>.
+-   **Layout:** `app/ai/llm/` holds the provider interface (`base.py`),
+    the OpenAI-compatible implementation and a fake provider used by
+    tests; `app/ai/prompts.py`, `context.py` and `structured.py` hold
+    prompts, context trimming and validated JSON output. Services depend
+    only on the `LLMProvider` interface.
+-   **New endpoints:**
+
+      Method   Endpoint                                   Purpose
+      -------- ------------------------------------------ -----------------------------------
+      `POST`   `/api/v1/chat/sessions/{session_id}/ask`   Send a message, get the reply.
+      `GET`    `/api/v1/usage`                            Your requests, tokens and cost.
+
+    `POST .../messages` still stores a message *without* calling the
+    model.
+-   **`/ask` is all-or-nothing:** the user message and reply are saved
+    together only after the model succeeds. On any error nothing is
+    stored, so the client can retry. No database connection is held
+    while waiting for the model.
+-   **Context:** a versioned system prompt plus as much recent history
+    as fits `LLM_CONTEXT_TOKEN_BUDGET` (estimated at ~4 characters per
+    token). The oldest messages are dropped first; the new message is
+    always included.
+-   **Structured output:** the first exchange in a session with the
+    default title generates a title as validated JSON (one retry with
+    the validation error on bad output). Title failures never break the
+    reply.
+-   **Errors:** rate limit → `429 llm_rate_limited` (with `Retry-After`);
+    timeout/outage → `503 llm_unavailable`; missing/invalid key or
+    unknown model → `503 llm_not_configured`; unusable reply →
+    `502 llm_bad_response`. The SDK retries transient failures
+    (`LLM_MAX_RETRIES`). Provider error bodies, prompts and keys are
+    never logged or returned.
+-   **Usage tracking:** every call (including failures and title
+    generation) is stored in `llm_usage` with tokens, latency, status
+    and estimated cost (`LLM_*_COST_PER_MTOK`, stored as exact integer
+    micro-dollars). Usage rows survive session deletion.
+-   **Tests** never call a real provider: API tests use the fake
+    provider, and the real provider is tested against a mocked HTTP
+    transport. Tests also ignore your `.env`, so real keys are never
+    loaded.
 
 ## Local Setup
 

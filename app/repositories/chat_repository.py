@@ -45,6 +45,11 @@ class ChatRepository:
         self.db.flush()
         return message
 
+    def list_recent_messages(self, session_id: uuid.UUID, limit: int) -> list[Message]:
+        """The newest `limit` messages, returned in chronological order."""
+        stmt = select(Message).where(Message.session_id == session_id).order_by(Message.id.desc()).limit(limit)
+        return list(reversed(list(self.db.scalars(stmt))))
+
     def list_messages(self, session_id: uuid.UUID, limit: int, offset: int) -> list[Message]:
         stmt = (
             select(Message)
