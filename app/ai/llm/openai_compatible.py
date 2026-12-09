@@ -2,6 +2,7 @@
 
 import logging
 import time
+from typing import Literal
 
 import httpx
 import openai
@@ -14,9 +15,27 @@ from app.ai.llm.base import (
     LLMResponseError,
     LLMResult,
     LLMUnavailableError,
+    ToolCall,
+    ToolSpec,
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _to_wire(message: ChatMessage) -> dict:
+    """Convert a ChatMessage to the OpenAI chat completions message format."""
+    if message.role == "tool":
+        return {"role": "tool", "tool_call_id": message.tool_call_id, "content": message.content}
+    if message.role == "assistant" and message.tool_calls:
+        return {
+            "role": "assistant",
+            "content": message.content or None,
+            "tool_calls": [
+                {"id": tc.id, "type": "function", "function": {"name": tc.name, "arguments": tc.arguments}}
+                for tc in message.tool_calls
+            ],
+        }
+    return {"role": message.role, "content": message.content}
 
 
 class OpenAICompatibleProvider:
@@ -63,15 +82,23 @@ class OpenAICompatibleProvider:
         max_output_tokens: int | None = None,
         temperature: float | None = None,
         json_mode: bool = False,
+        tools: list[ToolSpec] | None = None,
+        tool_choice: Literal["auto", "none"] = "auto",
     ) -> LLMResult:
         kwargs: dict = {
             "model": self._model,
-            "messages": [{"role": m.role, "content": m.content} for m in messages],
+            "messages": [_to_wire(m) for m in messages],
             "max_tokens": max_output_tokens or self._default_max_output_tokens,
             "temperature": self._default_temperature if temperature is None else temperature,
         }
         if json_mode:
             kwargs["response_format"] = {"type": "json_object"}
+        if tools:
+            kwargs["tools"] = [
+                {"type": "function", "function": {"name": t.name, "description": t.description, "parameters": t.parameters}}
+                for t in tools
+            ]
+            kwargs["tool_choice"] = tool_choice
 
         started = time.perf_counter()
         try:
@@ -84,6 +111,11 @@ class OpenAICompatibleProvider:
             raise LLMResponseError("The language model returned no choices.")
         choice = response.choices[0]
         content = (choice.message.content or "").strip()
+        tool_calls = tuple(
+            ToolCall(id=tc.id, name=tc.function.name, arguments=tc.function.arguments or "{}")
+            for tc in (choice.message.tool_calls or [])
+            if getattr(tc, "function", None) is not None
+        )
         usage = response.usage
         return LLMResult(
             content=content,
@@ -92,6 +124,7 @@ class OpenAICompatibleProvider:
             output_tokens=getattr(usage, "completion_tokens", 0) or 0,
             latency_ms=latency_ms,
             finish_reason=choice.finish_reason,
+            tool_calls=tool_calls,
         )
 
     def _translate_error(self, exc: openai.APIError) -> LLMError:

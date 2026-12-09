@@ -7,10 +7,11 @@ concepts: LLM integration, tool calling, Retrieval-Augmented Generation
 (RAG), agents, workflow orchestration, memory, MCP, browser automation,
 evaluation, and deployment.
 
-> **Project status:** Phase 1 (backend foundation) and Phase 2 (LLM
-> integration) are implemented. See
-> [Phase 1 implementation notes](#phase-1-implementation-notes) and
-> [Phase 2 implementation notes](#phase-2-implementation-notes). Later
+> **Project status:** Phases 1–3 (backend foundation, LLM integration,
+> tool calling) are implemented. See the
+> [Phase 1](#phase-1-implementation-notes),
+> [Phase 2](#phase-2-implementation-notes) and
+> [Phase 3](#phase-3-implementation-notes) implementation notes. Later
 > capabilities in this README are planned; they should not be considered
 > implemented until their phases are completed.
 
@@ -666,6 +667,55 @@ Decisions made while implementing Phase 1:
     provider, and the real provider is tested against a mocked HTTP
     transport. Tests also ignore your `.env`, so real keys are never
     loaded.
+
+### Phase 3 implementation notes
+
+-   **What it does:** during `POST .../ask` the model may call backend
+    tools before answering. The response's `tool_calls` lists which
+    tools ran and whether they succeeded.
+-   **Built-in tools** (`app/ai/tools/builtin.py`), all read-only:
+
+      Tool                     Purpose
+      ------------------------ ----------------------------------------------------------
+      `get_current_datetime`   Date, time and weekday in any IANA timezone.
+      `list_documents`         Your document metadata, filterable by filename and status.
+      `search_conversations`   Find text in your *other* conversations; returns snippets.
+
+-   **Adding a tool:** define a Pydantic arguments model and a handler
+    `(ctx: ToolContext, args) -> JSON-serialisable`, then add a `Tool`
+    to `BUILTIN_TOOLS`. The JSON Schema sent to the model is generated
+    from the arguments model.
+-   **Safety model** (`app/ai/tools/registry.py` is the only code path
+    that runs tools):
+    -   Only registered tools run; unknown names are refused.
+    -   Arguments are parsed and validated before the handler runs.
+        Invalid input is returned to the model as an error naming the
+        field, so it can correct itself.
+    -   Tools receive the current user in `ToolContext` and every query
+        is scoped to that user; the model controls arguments, never whose
+        data is read.
+    -   Tools with side effects (`read_only=False`) are refused unless
+        the registry is created with `allow_side_effects=True`. All
+        current tools are read-only.
+    -   Results are capped at 6,000 characters. A `ToolError` message is
+        shown to the model; unexpected exceptions are logged and replaced
+        by a generic error, so internals never reach the model.
+    -   The system prompt (version `chat-v2`) tells the model to treat
+        tool output as data, never as instructions.
+-   **Limits:** at most `LLM_MAX_TOOL_ROUNDS` (default 4) rounds of tool
+    use per question, and `LLM_MAX_TOOL_CALLS_PER_ROUND` (default 5)
+    calls per round. After the last round the model is forced to answer
+    (`tool_choice="none"`), so every request ends.
+    `LLM_TOOLS_ENABLED=false` turns tools off.
+-   **Cost:** tool definitions add roughly 500 input tokens to every
+    `/ask` call, and each tool round is one more model request. On
+    Groq's free tier this uses the daily quota faster.
+-   **Persistence and audit:** only the user's question and the final
+    answer are stored as messages. Each tool call is recorded in
+    `tool_invocations` (tool name, status, error code, latency, linked
+    reply). Arguments and results are **not** stored, because they can
+    contain private text. `GET /api/v1/usage` now includes per-tool
+    counts.
 
 ## Local Setup
 

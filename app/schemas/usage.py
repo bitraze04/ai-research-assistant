@@ -13,6 +13,13 @@ class ModelUsage(BaseModel):
     avg_latency_ms: int
 
 
+class ToolUsage(BaseModel):
+    tool: str
+    calls: int
+    failed_calls: int
+    avg_latency_ms: int
+
+
 class UsageSummary(BaseModel):
     """Totals for the current user. Failed calls count as requests with zero tokens."""
 
@@ -22,3 +29,4 @@ class UsageSummary(BaseModel):
     output_tokens: int
     estimated_cost_usd: Decimal
     by_model: list[ModelUsage]
+    tools: list[ToolUsage]

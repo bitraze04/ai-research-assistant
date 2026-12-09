@@ -4,8 +4,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Response, status
 
 from app.ai.llm.base import LLMProvider
+from app.ai.tools.registry import ToolRegistry
 from app.dependencies.auth import CurrentUser, DbSession
-from app.dependencies.llm import get_llm_provider
+from app.dependencies.llm import get_llm_provider, get_tool_registry
 from app.schemas.chat import (
     AskResponse,
     ChatSessionCreate,
@@ -68,14 +69,17 @@ def ask(
     user: CurrentUser,
     db: DbSession,
     provider: Annotated[LLMProvider, Depends(get_llm_provider)],
+    tools: Annotated[ToolRegistry | None, Depends(get_tool_registry)],
 ):
     """Send a message and get the assistant's reply.
 
-    Both messages are saved only if the model succeeds; on any error nothing is
-    stored, so the request can be retried. The first exchange in a session with
-    the default title also generates a title automatically.
+    The model may call read-only tools (current date/time, your document list,
+    search of your past conversations) before answering; `tool_calls` in the
+    response lists them. Both messages are saved only if the model succeeds; on
+    any error nothing is stored, so the request can be retried. The first
+    exchange in a session with the default title also generates a title.
     """
-    return AssistantService(db, provider).ask(user, session_id, data)
+    return AssistantService(db, provider, tools).ask(user, session_id, data)
 
 
 @router.get("/{session_id}/messages", response_model=list[MessageRead])

@@ -2,6 +2,8 @@ from functools import lru_cache
 
 from app.ai.llm.base import LLMProvider
 from app.ai.llm.openai_compatible import OpenAICompatibleProvider
+from app.ai.tools.builtin import BUILTIN_TOOLS
+from app.ai.tools.registry import ToolRegistry
 from app.core.config import get_settings
 
 
@@ -23,3 +25,11 @@ def get_llm_provider() -> LLMProvider:
     """FastAPI dependency. Raises LLMConfigurationError (503) if no key is set,
     so the rest of the API keeps working without LLM configuration."""
     return _build_provider()
+
+
+@lru_cache
+def get_tool_registry() -> ToolRegistry | None:
+    """The tools the model may call, or None when tool calling is disabled."""
+    if not get_settings().llm_tools_enabled:
+        return None
+    return ToolRegistry(BUILTIN_TOOLS)

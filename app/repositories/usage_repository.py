@@ -3,6 +3,7 @@ import uuid
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
+from app.models.tool_invocation import ToolInvocation
 from app.models.usage import LLMCallStatus, LLMUsage
 
 
@@ -14,6 +15,23 @@ class UsageRepository:
         self.db.add(usage)
         self.db.flush()
         return usage
+
+    def add_tool_invocation(self, invocation: ToolInvocation) -> None:
+        self.db.add(invocation)
+
+    def tool_summary(self, user_id: uuid.UUID) -> list[dict]:
+        stmt = (
+            select(
+                ToolInvocation.tool_name.label("tool"),
+                func.count().label("calls"),
+                func.sum(case((ToolInvocation.status == LLMCallStatus.ERROR, 1), else_=0)).label("failed_calls"),
+                func.avg(ToolInvocation.latency_ms).label("avg_latency_ms"),
+            )
+            .where(ToolInvocation.user_id == user_id)
+            .group_by(ToolInvocation.tool_name)
+            .order_by(ToolInvocation.tool_name)
+        )
+        return [dict(row._mapping) for row in self.db.execute(stmt)]
 
     def summary_by_model(self, user_id: uuid.UUID) -> list[dict]:
         stmt = (

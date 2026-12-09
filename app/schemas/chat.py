@@ -58,9 +58,19 @@ class ChatSessionDetail(ChatSessionRead):
 
 
 class CallUsage(BaseModel):
+    """Totals across every model call made to produce the reply."""
+
     model: str
+    llm_calls: int
     input_tokens: int
     output_tokens: int
+    latency_ms: int
+
+
+class ToolCallSummary(BaseModel):
+    name: str
+    ok: bool
+    error_code: str | None
     latency_ms: int
 
 
@@ -69,6 +79,7 @@ class AskResponse(BaseModel):
     assistant_message: MessageRead
     session_title: str
     truncated: bool = Field(description="True if the reply was cut off at the output token limit.")
+    tool_calls: list[ToolCallSummary] = Field(description="Tools the model used, in order.")
     usage: CallUsage
 
 

@@ -149,7 +149,7 @@ def test_usage_summary_is_per_user(client, alice, bob):
     assert summary["by_model"][0]["model"] == "fake-model"
     assert client.get("/api/v1/usage", headers=bob).json() == {
         "requests": 0, "failed_requests": 0, "input_tokens": 0, "output_tokens": 0,
-        "estimated_cost_usd": "0", "by_model": [],
+        "estimated_cost_usd": "0", "by_model": [], "tools": [],
     }
 
 

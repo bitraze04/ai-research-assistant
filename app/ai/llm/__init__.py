@@ -6,9 +6,13 @@ from app.ai.llm.base import (
     LLMRateLimitError,
     LLMResult,
     LLMUnavailableError,
+    ToolCall,
+    ToolSpec,
 )
 
 __all__ = [
+    "ToolCall",
+    "ToolSpec",
     "ChatMessage",
     "LLMConfigurationError",
     "LLMError",

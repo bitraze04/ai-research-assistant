@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     llm_max_output_tokens: int = Field(default=2048, gt=0)
     # Approximate token budget for the conversation history sent to the model.
     llm_context_token_budget: int = Field(default=6000, gt=0)
+    # Tool calling: the model may call approved backend tools while answering.
+    llm_tools_enabled: bool = True
+    llm_max_tool_rounds: int = Field(default=4, ge=1, le=10)
+    llm_max_tool_calls_per_round: int = Field(default=5, ge=1, le=20)
     # Prices in USD per million tokens, for cost estimates (0 on free tiers).
     llm_input_cost_per_mtok: Decimal = Field(default=Decimal("0"), ge=0)
     llm_output_cost_per_mtok: Decimal = Field(default=Decimal("0"), ge=0)

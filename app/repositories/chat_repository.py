@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.chat import ChatSession, Message
+from app.repositories.utils import escape_like
 
 
 class ChatRepository:
@@ -49,6 +50,25 @@ class ChatRepository:
         """The newest `limit` messages, returned in chronological order."""
         stmt = select(Message).where(Message.session_id == session_id).order_by(Message.id.desc()).limit(limit)
         return list(reversed(list(self.db.scalars(stmt))))
+
+    def search_messages_for_user(
+        self, user_id: uuid.UUID, query: str, *, limit: int, exclude_session_id: uuid.UUID | None = None
+    ) -> list[tuple[Message, ChatSession]]:
+        """Messages containing `query` (case-insensitive) in the user's own sessions, newest first."""
+        conditions = [
+            ChatSession.user_id == user_id,
+            Message.content.ilike(f"%{escape_like(query)}%", escape="\\"),
+        ]
+        if exclude_session_id is not None:
+            conditions.append(ChatSession.id != exclude_session_id)
+        stmt = (
+            select(Message, ChatSession)
+            .join(ChatSession, Message.session_id == ChatSession.id)
+            .where(*conditions)
+            .order_by(Message.id.desc())
+            .limit(limit)
+        )
+        return [(m, s) for m, s in self.db.execute(stmt)]
 
     def list_messages(self, session_id: uuid.UUID, limit: int, offset: int) -> list[Message]:
         stmt = (

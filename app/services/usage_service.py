@@ -5,11 +5,13 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy.orm import Session
 
 from app.ai.llm.base import LLMError, LLMProvider, LLMResult
+from app.ai.tools.base import ToolOutcome
 from app.core.config import get_settings
+from app.models.tool_invocation import ToolInvocation
 from app.models.usage import LLMCallStatus, LLMUsage
 from app.models.user import User
 from app.repositories.usage_repository import UsageRepository
-from app.schemas.usage import ModelUsage, UsageSummary
+from app.schemas.usage import ModelUsage, ToolUsage, UsageSummary
 
 logger = logging.getLogger(__name__)
 
@@ -94,6 +96,15 @@ class UsageService:
             )
             for r in rows
         ]
+        tools = [
+            ToolUsage(
+                tool=r["tool"],
+                calls=r["calls"],
+                failed_calls=r["failed_calls"] or 0,
+                avg_latency_ms=round(float(r["avg_latency_ms"] or 0)),
+            )
+            for r in self.repo.tool_summary(user.id)
+        ]
         return UsageSummary(
             requests=sum(m.requests for m in models),
             failed_requests=sum(m.failed_requests for m in models),
@@ -101,4 +112,26 @@ class UsageService:
             output_tokens=sum(m.output_tokens for m in models),
             estimated_cost_usd=sum((m.estimated_cost_usd for m in models), Decimal(0)),
             by_model=models,
+            tools=tools,
         )
+
+    def record_tool_outcomes(
+        self,
+        *,
+        user_id: uuid.UUID,
+        session_id: uuid.UUID | None,
+        message_id: int | None,
+        outcomes: list[ToolOutcome],
+    ) -> None:
+        for outcome in outcomes:
+            self.repo.add_tool_invocation(
+                ToolInvocation(
+                    user_id=user_id,
+                    session_id=session_id,
+                    message_id=message_id,
+                    tool_name=outcome.name[:64],
+                    status=LLMCallStatus.SUCCESS if outcome.ok else LLMCallStatus.ERROR,
+                    error_code=outcome.error_code,
+                    latency_ms=outcome.latency_ms,
+                )
+            )
