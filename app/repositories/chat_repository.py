@@ -1,0 +1,56 @@
+import uuid
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models.chat import ChatSession, Message
+
+
+class ChatRepository:
+    """Persistence for chat sessions and messages.
+
+    Every session lookup is scoped by `user_id`, so callers cannot accidentally
+    load another user's data by guessing an ID.
+    """
+
+    def __init__(self, db: Session):
+        self.db = db
+
+    def add_session(self, chat_session: ChatSession) -> ChatSession:
+        self.db.add(chat_session)
+        self.db.flush()
+        return chat_session
+
+    def get_session_for_user(self, session_id: uuid.UUID, user_id: uuid.UUID) -> ChatSession | None:
+        return self.db.scalar(
+            select(ChatSession).where(ChatSession.id == session_id, ChatSession.user_id == user_id)
+        )
+
+    def list_sessions_for_user(self, user_id: uuid.UUID, limit: int, offset: int) -> list[ChatSession]:
+        stmt = (
+            select(ChatSession)
+            .where(ChatSession.user_id == user_id)
+            .order_by(ChatSession.updated_at.desc(), ChatSession.id)
+            .limit(limit)
+            .offset(offset)
+        )
+        return list(self.db.scalars(stmt))
+
+    def delete_session(self, chat_session: ChatSession) -> None:
+        self.db.delete(chat_session)
+        self.db.flush()
+
+    def add_message(self, message: Message) -> Message:
+        self.db.add(message)
+        self.db.flush()
+        return message
+
+    def list_messages(self, session_id: uuid.UUID, limit: int, offset: int) -> list[Message]:
+        stmt = (
+            select(Message)
+            .where(Message.session_id == session_id)
+            .order_by(Message.id)
+            .limit(limit)
+            .offset(offset)
+        )
+        return list(self.db.scalars(stmt))
