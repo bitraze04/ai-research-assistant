@@ -7,7 +7,7 @@ from app.db.base import utcnow
 from app.models.chat import ChatSession, Message, MessageRole
 from app.models.user import User
 from app.repositories.chat_repository import ChatRepository
-from app.schemas.chat import ChatSessionCreate, MessageCreate
+from app.schemas.chat import ChatSessionCreate, ChatSessionUpdate, MessageCreate
 
 
 class ChatService:
@@ -30,6 +30,13 @@ class ChatService:
         chat_session = self.repo.get_session_for_user(session_id, user.id)
         if chat_session is None:
             raise NotFoundError("Chat session not found.")
+        return chat_session
+
+    def rename_session(self, user: User, session_id: uuid.UUID, data: ChatSessionUpdate) -> ChatSession:
+        chat_session = self.get_session(user, session_id)
+        if chat_session.title != data.title:
+            chat_session.title = data.title  # updated_at bumps via onupdate
+            self.db.commit()
         return chat_session
 
     def delete_session(self, user: User, session_id: uuid.UUID) -> None:

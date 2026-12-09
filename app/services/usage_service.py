@@ -123,7 +123,7 @@ class UsageService:
         message_id: int | None,
         outcomes: list[ToolOutcome],
     ) -> None:
-        for outcome in outcomes:
+        for position, outcome in enumerate(outcomes):
             self.repo.add_tool_invocation(
                 ToolInvocation(
                     user_id=user_id,
@@ -133,5 +133,6 @@ class UsageService:
                     status=LLMCallStatus.SUCCESS if outcome.ok else LLMCallStatus.ERROR,
                     error_code=outcome.error_code,
                     latency_ms=outcome.latency_ms,
+                    position=position,
                 )
             )

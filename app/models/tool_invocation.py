@@ -23,7 +23,10 @@ class ToolInvocation(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     )
     # The assistant reply this call contributed to (NULL if the turn failed).
     message_id: Mapped[int | None] = mapped_column(
-        BigInteger().with_variant(Integer, "sqlite"), ForeignKey("messages.id", ondelete="SET NULL"), nullable=True
+        BigInteger().with_variant(Integer, "sqlite"),
+        ForeignKey("messages.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
     )
     tool_name: Mapped[str] = mapped_column(String(64), nullable=False)
     status: Mapped[LLMCallStatus] = mapped_column(
@@ -39,3 +42,14 @@ class ToolInvocation(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     )
     error_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
     latency_ms: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    # Order of the call within its turn (timestamps can tie).
+    position: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+
+    # Read-side names matching the API's ToolCallSummary.
+    @property
+    def name(self) -> str:
+        return self.tool_name
+
+    @property
+    def ok(self) -> bool:
+        return self.status == LLMCallStatus.SUCCESS

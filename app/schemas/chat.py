@@ -9,16 +9,31 @@ from app.models.chat import MessageRole
 DEFAULT_SESSION_TITLE = "New conversation"
 
 
+def _clean_title(value: str) -> str:
+    value = value.strip()
+    if not value:
+        raise ValueError("Title must not be blank.")
+    return value
+
+
 class ChatSessionCreate(BaseModel):
     title: str = Field(default=DEFAULT_SESSION_TITLE, min_length=1, max_length=255)
 
     @field_validator("title")
     @classmethod
     def strip_title(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("Title must not be blank.")
-        return value
+        return _clean_title(value)
+
+
+class ChatSessionUpdate(BaseModel):
+    """Rename a session. `title` is required (blank titles are rejected)."""
+
+    title: str = Field(min_length=1, max_length=255)
+
+    @field_validator("title")
+    @classmethod
+    def strip_title(cls, value: str) -> str:
+        return _clean_title(value)
 
 
 class ChatSessionRead(BaseModel):
@@ -43,6 +58,15 @@ class MessageCreate(BaseModel):
         return value
 
 
+class ToolCallSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    name: str
+    ok: bool
+    error_code: str | None
+    latency_ms: int
+
+
 class MessageRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -51,6 +75,11 @@ class MessageRead(BaseModel):
     role: MessageRole
     content: str
     created_at: datetime
+    tool_calls: list[ToolCallSummary] = Field(
+        default_factory=list,
+        validation_alias="tool_invocations",
+        description="Tools the model used to write this message, in order (assistant messages only).",
+    )
 
 
 class ChatSessionDetail(ChatSessionRead):
@@ -64,13 +93,6 @@ class CallUsage(BaseModel):
     llm_calls: int
     input_tokens: int
     output_tokens: int
-    latency_ms: int
-
-
-class ToolCallSummary(BaseModel):
-    name: str
-    ok: bool
-    error_code: str | None
     latency_ms: int
 
 

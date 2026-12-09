@@ -717,6 +717,18 @@ Decisions made while implementing Phase 1:
     contain private text. `GET /api/v1/usage` now includes per-tool
     counts.
 
+### Additions for the frontend
+
+-   `PATCH /api/v1/chat/sessions/{session_id}` with `{"title": "..."}`
+    renames a session (same validation as creation; owner only). A
+    session renamed away from the default title is not auto-titled.
+-   Every message returned by the API now includes `tool_calls`: the
+    tools the model used to write it, in order (empty for user
+    messages). Previously this was only in the `/ask` response, so it
+    was lost when a conversation was reloaded.
+-   The default login lifetime in `.env.example` is now 8 hours, because
+    there are no refresh tokens yet.
+
 ## Local Setup
 
 ### Prerequisites

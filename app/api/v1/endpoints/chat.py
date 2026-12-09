@@ -12,6 +12,7 @@ from app.schemas.chat import (
     ChatSessionCreate,
     ChatSessionDetail,
     ChatSessionRead,
+    ChatSessionUpdate,
     MessageCreate,
     MessageRead,
 )
@@ -39,6 +40,12 @@ def list_sessions(user: CurrentUser, db: DbSession, page: Page):
 def get_session(session_id: uuid.UUID, user: CurrentUser, db: DbSession):
     """Retrieve a session with all of its messages."""
     return ChatService(db).get_session(user, session_id)
+
+
+@router.patch("/{session_id}", response_model=ChatSessionRead)
+def rename_session(session_id: uuid.UUID, data: ChatSessionUpdate, user: CurrentUser, db: DbSession):
+    """Rename a session."""
+    return ChatService(db).rename_session(user, session_id, data)
 
 
 @router.delete("/{session_id}", status_code=status.HTTP_204_NO_CONTENT)

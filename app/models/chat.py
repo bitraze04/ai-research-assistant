@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base, CreatedAtMixin, TimestampMixin, UUIDPrimaryKeyMixin
 
 if TYPE_CHECKING:
+    from app.models.tool_invocation import ToolInvocation
     from app.models.user import User
 
 
@@ -60,3 +61,8 @@ class Message(CreatedAtMixin, Base):
     content: Mapped[str] = mapped_column(Text, nullable=False)
 
     session: Mapped[ChatSession] = relationship(back_populates="messages")
+    # Tools the model used to produce this (assistant) message. Loaded in one
+    # extra query per batch of messages.
+    tool_invocations: Mapped[list["ToolInvocation"]] = relationship(
+        order_by="ToolInvocation.position", viewonly=True, lazy="selectin"
+    )
