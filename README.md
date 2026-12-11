@@ -30,6 +30,7 @@ evaluation, and deployment.
 -   [Local Setup](#local-setup)
 -   [Environment Variables](#environment-variables)
 -   [Run the Application](#run-the-application)
+-   [Web Frontend](#web-frontend)
 -   [Database Migrations](#database-migrations)
 -   [Testing](#testing)
 -   [Engineering Principles](#engineering-principles)
@@ -840,6 +841,44 @@ docker compose up --build
 
 Or start only the database with `docker compose up db` and run the API
 locally as above.
+
+## Web Frontend
+
+`frontend/` is a React + TypeScript single-page app for the API: sign-in
+and registration, the chat workspace (conversation history, Markdown
+replies, tool-use chips, retry after failures), documents, settings with
+usage statistics, a Ctrl/⌘ K command menu, and light and dark themes. It
+only offers what the backend supports (for example, there's no upload
+button until the API accepts files). Details are in
+[frontend/README.md](frontend/README.md).
+
+Run it next to the API during development (Node.js 20.19 or newer):
+
+``` bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173
+```
+
+Vite forwards `/api` and `/health` to `http://127.0.0.1:8000`, so the
+browser sees one origin and no CORS configuration is needed.
+
+Quality checks:
+
+``` bash
+npm run typecheck && npm run lint && npm test   # unit and integration tests
+npx playwright install chromium                  # first time only
+npm run test:e2e   # real browser, against the real API and database
+```
+
+The end-to-end tests start the API and the production build themselves,
+create `e2e-…@example.com` accounts and delete them afterwards
+(`scripts/e2e_cleanup.py`). One test asks the configured model a
+question; set `E2E_SKIP_LLM=1` to skip it.
+
+With Docker, `docker compose up --build` also builds the `web` service:
+nginx serving the production build on `http://localhost:8080`, with the
+API proxied behind it and strict security headers.
 
 ## Database Migrations
 
