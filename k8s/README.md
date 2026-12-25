@@ -13,8 +13,8 @@ Turn on Kubernetes in Docker Desktop's settings, then use Git Bash from the
 project folder:
 
 ```bash
-docker build -t ai-research-api:local .
-docker build -t ai-research-web:local frontend
+docker build -t ai-research-api:v2 .
+docker build -t ai-research-web:v2 frontend
 
 kubectl config use-context docker-desktop
 kubectl create namespace ai-research
@@ -31,14 +31,18 @@ kubectl -n ai-research port-forward service/web 8080:8080   # http://localhost:8
 
 ## Deploy a new version
 
-Rebuild the images, then replace the finished migration Job:
+Build both images with a **new tag** (`v3`, `v4`, ...) and put it in
+`k8s/local/kustomization.yaml`. Reusing a tag keeps the old version running.
+Then replace the finished migration Job:
 
 ```bash
 kubectl -n ai-research delete job migrate --ignore-not-found
 kubectl apply -k k8s/local
 kubectl -n ai-research wait --for=condition=complete job/migrate --timeout=180s
-kubectl -n ai-research rollout restart deployment/api deployment/web
+kubectl -n ai-research rollout status deployment/api
 ```
+
+Run the `port-forward` command again afterwards: it stops when the web pod is replaced.
 
 Never commit secrets. `kubectl delete namespace ai-research` removes everything
 locally, including uploaded documents and the database.

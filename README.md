@@ -679,6 +679,7 @@ Decisions made while implementing Phase 1:
       Tool                     Purpose
       ------------------------ ----------------------------------------------------------
       `get_current_datetime`   Date, time and weekday in any IANA timezone.
+      `calculate`              Exact arithmetic; accepts only maths, never runs code.
       `list_documents`         Your documents, filterable by filename and status.
       `search_conversations`   Find text in your *other* conversations; returns snippets.
 

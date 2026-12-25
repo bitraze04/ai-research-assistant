@@ -6,8 +6,10 @@ resources:
   - namespace.yaml
   - postgres.yaml
   - ../base
-images: # built locally; any tag but "latest" stops Kubernetes from downloading it
+# Built locally. Use a new tag for every build: the cluster keeps its own copy of
+# each tag, so rebuilding an existing one changes nothing.
+images:
   - name: ai-research-api
-    newTag: local
+    newTag: v2
   - name: ai-research-web
-    newTag: local
+    newTag: v2

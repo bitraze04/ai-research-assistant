@@ -1,12 +1,17 @@
+import "katex/dist/katex.min.css";
+
 import { Check, Copy } from "lucide-react";
 import * as React from "react";
-import ReactMarkdown, { type Components } from "react-markdown";
+import ReactMarkdown, { type Components, type Options } from "react-markdown";
+import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
 
 import type { Citation } from "@/lib/api/types";
 import { useCopy } from "@/lib/use-copy";
 
 import { citationNumber, remarkCitations } from "../citations";
+import { normalizeMath } from "../math";
 import { CitationChip } from "./citation";
 
 const CitationsContext = React.createContext<Citation[]>([]);
@@ -64,7 +69,13 @@ const components: Components = {
   img: ({ alt }) => (alt ? <span className="text-muted-foreground">[image: {alt}]</span> : null),
 };
 
-const remarkPlugins = [remarkGfm, remarkCitations];
+const remarkPlugins: Options["remarkPlugins"] = [
+  remarkGfm,
+  [remarkMath, { singleDollarTextMath: false }],
+  remarkCitations,
+];
+// maxSize stops a formula from asking for enormous boxes.
+const rehypePlugins: Options["rehypePlugins"] = [[rehypeKatex, { strict: false, maxSize: 20 }]];
 const NO_CITATIONS: Citation[] = [];
 
 /**
@@ -81,8 +92,13 @@ export const Markdown = React.memo(function Markdown({
   return (
     <CitationsContext value={citations}>
       <div className="markdown">
-        <ReactMarkdown remarkPlugins={remarkPlugins} components={components} skipHtml>
-          {content}
+        <ReactMarkdown
+          remarkPlugins={remarkPlugins}
+          rehypePlugins={rehypePlugins}
+          components={components}
+          skipHtml
+        >
+          {normalizeMath(content)}
         </ReactMarkdown>
       </div>
     </CitationsContext>

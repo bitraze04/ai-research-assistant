@@ -192,7 +192,7 @@ def test_ask_runs_tool_and_feeds_result_back(client, alice, fake_llm, session_fa
 
     first, second = fake_llm.calls
     assert set(first["tools"]) == {
-        "get_current_datetime", "list_documents", "search_conversations", "search_documents"
+        "get_current_datetime", "calculate", "list_documents", "search_conversations", "search_documents"
     }
     assistant_turn, tool_turn = second["messages"][-2:]
     assert assistant_turn.role == "assistant" and assistant_turn.tool_calls[0].name == "get_current_datetime"

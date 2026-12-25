@@ -1,4 +1,4 @@
-"""Read-only tools over the current user's own data."""
+"""Read-only tools: the date, arithmetic and the current user's own data."""
 
 from datetime import datetime
 from typing import Literal
@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import BaseModel, Field, field_validator
 
 from app.application.tools.base import Tool, ToolContext, ToolError
+from app.application.tools.calculator import CALCULATE
 from app.domain.enum.document_status import DocumentStatus
 
 SNIPPET_RADIUS = 150
@@ -120,6 +121,7 @@ BUILTIN_TOOLS = [
         args_model=DatetimeArgs,
         handler=get_current_datetime,
     ),
+    CALCULATE,
     Tool(
         name="list_documents",
         description=(
