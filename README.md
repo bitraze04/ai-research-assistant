@@ -7,11 +7,12 @@ concepts: LLM integration, tool calling, Retrieval-Augmented Generation
 (RAG), agents, workflow orchestration, memory, MCP, browser automation,
 evaluation, and deployment.
 
-> **Project status:** Phases 1–3 (backend foundation, LLM integration,
-> tool calling) are implemented. See the
+> **Project status:** Phases 1–4 (backend foundation, LLM integration,
+> tool calling, RAG) and the web frontend are implemented. See the
 > [Phase 1](#phase-1-implementation-notes),
-> [Phase 2](#phase-2-implementation-notes) and
-> [Phase 3](#phase-3-implementation-notes) implementation notes. Later
+> [Phase 2](#phase-2-implementation-notes),
+> [Phase 3](#phase-3-implementation-notes) and
+> [Phase 4](#phase-4-implementation-notes) implementation notes. Later
 > capabilities in this README are planned; they should not be considered
 > implemented until their phases are completed.
 
@@ -24,7 +25,7 @@ evaluation, and deployment.
 -   [Architecture](#architecture)
 -   [Development Roadmap](#development-roadmap)
 -   [Phase 1: Backend Foundation](#phase-1-backend-foundation)
--   [Planned Project Structure](#planned-project-structure)
+-   [Project Structure](#project-structure)
 -   [Initial Data Model](#initial-data-model)
 -   [API Overview](#api-overview)
 -   [Local Setup](#local-setup)
@@ -174,14 +175,18 @@ beginning.
   Migrations              Alembic                 Version-controlled
                                                   schema changes.
 
-  LLM                     OpenAI API              Language model and
-                                                  embedding integration.
+  LLM                     OpenAI-compatible API   Language model
+                                                  integration (Groq by
+                                                  default).
+
+  Embeddings              fastembed               Local embedding and
+                                                  reranking models (CPU).
 
   Vector search           pgvector                Store and search
                                                   document embeddings in
                                                   PostgreSQL.
 
-  Document parsing        PyMuPDF, python-docx    Extract text from PDF
+  Document parsing        pypdf, python-docx      Extract text from PDF
                                                   and DOCX files.
 
   Workflow orchestration  LangGraph               Stateful, multi-step AI
@@ -268,14 +273,21 @@ workflows.
 
 ### Architectural boundaries
 
--   **API layer:** HTTP routes, request/response schemas, and dependency
-    wiring.
--   **Service layer:** Application use cases and business rules.
--   **Repository layer:** Database queries and persistence.
--   **AI layer:** Model providers, prompts, tools, retrieval, agents,
-    and workflows.
--   **Infrastructure layer:** Database connections, queues, external
-    integrations, and configuration.
+-   **API** (`app/api/`, `app/middleware/`): HTTP endpoints, login checks
+    and dependency wiring.
+-   **Application** (`app/application/`): use cases and business rules,
+    the model's tools, and the document pipeline.
+-   **Domain** (`app/domain/`): database entities, request/response
+    models (DTOs), exceptions, and the interfaces the application needs.
+-   **Infrastructure** (`app/infrastructure/`): the code behind those
+    interfaces, such as SQL queries, model providers and file storage.
+
+Dependencies point inwards: endpoints call service interfaces
+(`IChatService`), services call repository interfaces
+(`IChatRepository`), and the application never imports infrastructure. `app/api/Dependencies.py` is where an
+implementation is chosen for each interface. Two pragmatic exceptions:
+entities are SQLAlchemy models, and services hold the database session so
+that they decide when to commit.
 
 Keep route handlers thin. Business logic should not be duplicated across
 endpoints, and AI functionality should not be embedded directly in HTTP
@@ -459,64 +471,51 @@ should be documented with the implementation.
     boundaries.
 -   Setup and API usage are documented.
 
-## Planned Project Structure
-
-The exact structure may change after inspecting the repository and
-finalizing the architecture. One possible structure is:
+## Project Structure
 
 ``` text
 ai-research-assistant/
 ├── app/
-│   ├── main.py
-│   ├── core/
-│   │   ├── config.py
-│   │   ├── security.py
-│   │   └── exceptions.py
+│   ├── main.py                  # App factory, startup and shutdown
 │   ├── api/
-│   │   └── v1/
-│   │       ├── router.py
-│   │       └── endpoints/
-│   │           ├── auth.py
-│   │           ├── chat.py
-│   │           └── documents.py
-│   ├── models/
-│   │   ├── user.py
-│   │   ├── chat.py
-│   │   └── document.py
-│   ├── schemas/
-│   │   ├── auth.py
-│   │   ├── chat.py
-│   │   └── document.py
-│   ├── services/
-│   │   ├── auth_service.py
-│   │   ├── chat_service.py
-│   │   └── document_service.py
-│   ├── repositories/
-│   │   ├── user_repository.py
-│   │   ├── chat_repository.py
-│   │   └── document_repository.py
-│   ├── db/
-│   │   ├── session.py
-│   │   └── base.py
-│   └── dependencies/
-│       └── auth.py
+│   │   ├── routers.py           # Registers all versioned routers
+│   │   ├── Dependencies.py      # Builds services and repositories
+│   │   ├── ExceptionHandlers.py # One error format for every failure
+│   │   └── v1/                  # One file of endpoints per resource
+│   ├── application/
+│   │   ├── interfaces/          # Service contracts used by the endpoints
+│   │   ├── services/            # Business logic
+│   │   ├── tools/               # Tools the model may call
+│   │   ├── rag/                 # Parsing, chunking, retrieval, citations
+│   │   └── llm/                 # Context trimming, structured output
+│   ├── domain/
+│   │   ├── entities/            # SQLAlchemy models
+│   │   ├── dtos/                # Pydantic request/response models
+│   │   ├── interfaces/          # Contracts for repositories and providers
+│   │   ├── exceptions/          # ApplicationException and subclasses
+│   │   └── enum/
+│   ├── infrastructure/
+│   │   ├── database/            # Engine and session factory
+│   │   ├── persistence/         # SQL repositories
+│   │   ├── vectorstore/         # Vector and keyword search (pgvector)
+│   │   ├── mappers/             # Entity to DTO
+│   │   ├── embeddings/          # Embedding and reranking models
+│   │   ├── llm/                 # OpenAI-compatible client (Groq), fake
+│   │   └── storage/             # Uploaded files
+│   ├── middleware/              # Token validation, upload size limit
+│   ├── shared/                  # Prompts and small helpers
+│   └── core/                    # Configuration, password hashing, JWTs
+├── evaluation/                  # Labelled questions for measuring search
+├── frontend/                    # React web app
 ├── migrations/
-├── tests/
-│   ├── conftest.py
-│   ├── test_auth.py
-│   ├── test_chat.py
-│   └── test_documents.py
-├── .env.example
-├── .gitignore
-├── alembic.ini
-├── Dockerfile
-├── docker-compose.yml
-├── requirements.txt
-└── README.md
+├── scripts/
+└── tests/                       # Follows the layers of app/
 ```
 
-Do not create empty modules for every future feature in Phase 1. Add
-modules when their functionality is introduced.
+Add folders when their functionality is introduced, not before.
+
+The reference structure and the list of interfaces are in
+[ARCHITECTURE_README.md](ARCHITECTURE_README.md).
 
 ## Initial Data Model
 
@@ -612,8 +611,8 @@ Decisions made while implementing Phase 1:
     even when timestamps collide; sessions and documents use UUIDs.
 -   **Session listing** is ordered by most recent activity; adding a
     message updates the session's `updated_at`.
--   **Documents:** metadata only. Allowed types are PDF, DOCX and TXT;
-    the filename extension must match the content type, path separators
+-   **Documents** (replaced by real uploads in Phase 4): metadata only.
+    Allowed types are PDF, DOCX and TXT; the filename extension must match the content type, path separators
     are rejected, and `file_size` must be positive and at most
     `MAX_DOCUMENT_SIZE_BYTES` (default 25 MiB, otherwise `413`). New
     records have status `pending`.
@@ -628,11 +627,12 @@ Decisions made while implementing Phase 1:
     `.env.example`). The default is Groq's free tier with
     `openai/gpt-oss-120b`. Switching provider or model needs no code
     change. Free keys: <https://console.groq.com/keys>.
--   **Layout:** `app/ai/llm/` holds the provider interface (`base.py`),
-    the OpenAI-compatible implementation and a fake provider used by
-    tests; `app/ai/prompts.py`, `context.py` and `structured.py` hold
-    prompts, context trimming and validated JSON output. Services depend
-    only on the `LLMProvider` interface.
+-   **Layout:** the provider interface is in
+    `app/domain/interfaces/llm_provider.py`; the OpenAI-compatible
+    implementation and a fake for tests are in `app/infrastructure/llm/`.
+    Prompts are in `app/shared/constants/prompts.py`; context trimming
+    and validated JSON output are in `app/application/llm/`. Services depend
+    only on the `ILLMProvider` interface.
 -   **New endpoints:**
 
       Method   Endpoint                                   Purpose
@@ -674,19 +674,19 @@ Decisions made while implementing Phase 1:
 -   **What it does:** during `POST .../ask` the model may call backend
     tools before answering. The response's `tool_calls` lists which
     tools ran and whether they succeeded.
--   **Built-in tools** (`app/ai/tools/builtin.py`), all read-only:
+-   **Built-in tools** (`app/application/tools/builtin.py`), all read-only:
 
       Tool                     Purpose
       ------------------------ ----------------------------------------------------------
       `get_current_datetime`   Date, time and weekday in any IANA timezone.
-      `list_documents`         Your document metadata, filterable by filename and status.
+      `list_documents`         Your documents, filterable by filename and status.
       `search_conversations`   Find text in your *other* conversations; returns snippets.
 
 -   **Adding a tool:** define a Pydantic arguments model and a handler
     `(ctx: ToolContext, args) -> JSON-serialisable`, then add a `Tool`
     to `BUILTIN_TOOLS`. The JSON Schema sent to the model is generated
     from the arguments model.
--   **Safety model** (`app/ai/tools/registry.py` is the only code path
+-   **Safety model** (`app/application/tools/registry.py` is the only code path
     that runs tools):
     -   Only registered tools run; unknown names are refused.
     -   Arguments are parsed and validated before the handler runs.
@@ -729,6 +729,89 @@ Decisions made while implementing Phase 1:
     was lost when a conversation was reloaded.
 -   The default login lifetime in `.env.example` is now 8 hours, because
     there are no refresh tokens yet.
+
+### Phase 4 implementation notes
+
+Upload documents, ask about them, and get answers that cite the passages
+they came from.
+
+  Endpoint                                  Purpose
+  ----------------------------------------- ------------------------------------------
+  `POST /api/v1/documents/upload`           Upload a file (multipart field `file`).
+  `POST /api/v1/documents/{id}/reprocess`   Index a `failed` or `ready` document again.
+  `GET /api/v1/documents/{id}/file`         Download the original.
+
+The metadata-only `POST /api/v1/documents` from Phase 1 was removed: it
+created documents with no file, which could never be processed.
+
+**From file to searchable passages**
+
+1.  **Upload checks** (`app/application/services/document_service.py`): PDF, DOCX,
+    TXT and Markdown, up to 25 MB. The type is detected from the
+    contents; the browser's claim is ignored. Oversized requests are cut
+    off while arriving. DOCX files that would unpack to more than 200 MB
+    are refused, and so is a file the user already uploaded. Files are
+    stored under random names in `STORAGE_DIR`.
+2.  **Parsing** (`app/application/rag/parsing.py`) keeps page numbers (PDF) and
+    headings (DOCX, Markdown) for citations. Scanned PDFs have no text
+    and fail with an explanation; there is no OCR.
+3.  **Chunking** (`app/application/rag/chunking.py`): passages of up to 1,200
+    characters (about 300 tokens) with some overlap, split at headings,
+    paragraphs and sentences where possible.
+4.  **Embedding** (`app/infrastructure/embeddings/`): `bge-small-en-v1.5` on the
+    local CPU, so indexing sends nothing to an external service. Set
+    `EMBEDDING_PROVIDER=openai_compatible` to use an API instead.
+
+Processing runs in one background thread inside the API process. A
+restart loses the queue, so unfinished documents are marked `failed` at
+startup and can be retried. This assumes a **single API process**; a
+real job queue is planned for Phase 11.
+
+**Finding passages** (`app/application/rag/retrieval.py`)
+
+-   Vector search (pgvector, HNSW index) finds similar meaning; keyword
+    search (PostgreSQL full-text) finds exact terms. Reciprocal rank
+    fusion merges the two, then a local cross-encoder re-scores the top
+    10 (`RERANKER_ENABLED`).
+-   Every query is limited to the current user's `ready` documents.
+-   The model calls all of this through the `search_documents` tool, so
+    it decides when to search. Passages relevant to a question **are**
+    sent to the LLM provider.
+
+Results of `python scripts/evaluate_retrieval.py --rerank` (32 questions
+over four public-domain texts; see [evaluation/](evaluation/README.md)):
+
+| Strategy | First result | In top 3 | In top 5 | MRR | Time |
+|---|---|---|---|---|---|
+| Vector only | 41% | 78% | 84% | 0.59 | 14 ms |
+| Keyword only | 41% | 59% | 75% | 0.52 | 9 ms |
+| Hybrid | 56% | 72% | 81% | 0.65 | 20 ms |
+| Hybrid + reranking (default) | 62% | 88% | 94% | 0.76 | 414 ms |
+
+With 32 questions, one question is worth 3 points, so small differences
+mean little. The settings were also chosen using these same questions,
+so expect somewhat lower scores on other documents.
+
+**Citations** (`app/application/rag/citations.py`): passages are given to the model
+as `S1`, `S2`, … and the prompt (version `chat-v3`) asks it to cite them.
+Labels that don't match a passage it was given are removed; the rest are
+renumbered and stored with the passage in `message_citations`. This
+guarantees that a citation points to a real passage, **not** that the
+passage supports the sentence. Deleting a document also erases the
+passages stored with citations (the replies themselves stay).
+
+**Known limits**
+
+-   The default models are for English. Keyword search also uses English
+    word forms.
+-   Document text can contain instructions aimed at the model ("prompt
+    injection"). The prompt tells the model to ignore them and its tools
+    are read-only and limited to the user's own data, but no prompt is a
+    complete defence.
+-   A question about documents takes 2–4 model requests, which uses
+    free-tier quotas quickly.
+-   Changing `EMBEDDING_MODEL` hides existing documents from vector
+    search until they are reprocessed.
 
 ## Local Setup
 
@@ -790,6 +873,27 @@ Create a PostgreSQL database and configure the application's database
 connection string. The database user should have only the permissions
 required by the application.
 
+### Install pgvector
+
+Document search needs the [pgvector](https://github.com/pgvector/pgvector)
+extension in PostgreSQL. The Docker setup already includes it.
+
+On Windows, with Git and the Visual Studio C++ build tools installed, run
+this in PowerShell opened with **Run as administrator** (adjust the path):
+
+``` powershell
+powershell -ExecutionPolicy Bypass -File C:\project\scripts\install_pgvector.ps1
+```
+
+It builds pgvector, installs it into PostgreSQL 19 (`-PgRoot` for another
+version) and asks for the `postgres` password to enable it. On other
+systems install the package for your PostgreSQL version, then run
+`CREATE EXTENSION vector;` in the database as a superuser.
+
+Afterwards run `alembic upgrade head`. The first upload downloads the
+embedding model (about 65 MB), and the first search the reranking model
+(about 90 MB), into `.cache/models`.
+
 ## Environment Variables
 
 The exact names must match the application's configuration
@@ -848,8 +952,7 @@ locally as above.
 and registration, the chat workspace (conversation history, Markdown
 replies, tool-use chips, retry after failures), documents, settings with
 usage statistics, a Ctrl/⌘ K command menu, and light and dark themes. It
-only offers what the backend supports (for example, there's no upload
-button until the API accepts files). Details are in
+only offers what the backend supports. Details are in
 [frontend/README.md](frontend/README.md).
 
 Run it next to the API during development (Node.js 20.19 or newer):
@@ -927,12 +1030,19 @@ Tests should use isolated test configuration and should not depend on
 production data or real external API credentials unless specifically
 required.
 
-The current suite needs no running services: it uses an in-memory
+The default suite needs no running services: it uses an in-memory
 SQLite database per test (models use portable types), applies the real
 Alembic migrations to a temporary database to check they match the
 models and downgrade cleanly, and verifies data survives an application
-restart. Running it against PostgreSQL as well is a sensible addition
-once CI exists.
+restart. Embeddings are faked, so no model is downloaded.
+
+Vector and full-text search behave differently on PostgreSQL, so those
+have their own tests. They are skipped unless you name a database used
+**only** for tests (its tables are dropped) with pgvector enabled:
+
+``` bash
+TEST_POSTGRES_URL=postgresql+psycopg://user:password@localhost:5432/rag_test pytest
+```
 
 ## Engineering Principles
 
@@ -968,8 +1078,7 @@ Security is a design requirement, not a final polish step.
 -   Use secure token handling and sensible token expiration.
 -   Enforce authorization on every user-owned resource.
 -   Do not trust user-supplied resource IDs as proof of access.
--   Validate file types, file sizes, and file contents when upload is
-    implemented.
+-   Validate file types, file sizes, and file contents on upload.
 -   Keep uploaded files isolated and prevent path traversal.
 -   Treat document content and retrieved web pages as untrusted input.
 -   Defend against prompt injection when tools and document retrieval
@@ -987,10 +1096,9 @@ Potential extensions include:
 
 -   Streaming model responses.
 -   Support for multiple LLM providers.
--   Hybrid search combining vector and keyword retrieval.
--   Reranking retrieved passages.
 -   Document-level and chunk-level access controls.
--   Background document ingestion and indexing.
+-   Durable background jobs for document indexing.
+-   OCR for scanned documents.
 -   Human approval for sensitive agent actions.
 -   Research report export.
 -   Usage quotas and per-user cost tracking.

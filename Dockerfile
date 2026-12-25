@@ -13,7 +13,10 @@ COPY alembic.ini .
 COPY migrations ./migrations
 COPY app ./app
 
-RUN useradd --create-home appuser
+# Writable folders for uploads and downloaded models (mounted as volumes).
+RUN useradd --create-home appuser \
+    && mkdir -p /app/storage /app/.cache/models \
+    && chown -R appuser /app/storage /app/.cache
 USER appuser
 
 EXPOSE 8000

@@ -3,9 +3,9 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-import app.models  # noqa: F401  (register all models on Base.metadata)
-from app.core.config import get_settings
-from app.db.base import Base
+import app.domain.entities  # noqa: F401  (register all models on Base.metadata)
+from app.core.Config import get_settings
+from app.domain.entities.base import Base
 
 config = context.config
 if config.config_file_name is not None:
@@ -17,6 +17,14 @@ if not config.get_main_option("sqlalchemy.url"):
 
 target_metadata = Base.metadata
 
+# PostgreSQL-only search structures, created by migration 0005. The models don't
+# declare them (SQLite can't build them), so autogenerate must not drop them.
+POSTGRES_ONLY = {"ix_document_chunks_embedding_hnsw", "ix_document_chunks_content_tsv", "content_tsv"}
+
+
+def include_object(obj, name, type_, reflected, compare_to) -> bool:
+    return name not in POSTGRES_ONLY
+
 
 def run_migrations_offline() -> None:
     context.configure(
@@ -25,6 +33,7 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
+        include_object=include_object,
     )
     with context.begin_transaction():
         context.run_migrations()
@@ -41,6 +50,7 @@ def run_migrations_online() -> None:
             connection=connection,
             target_metadata=target_metadata,
             compare_type=True,
+            include_object=include_object,
             render_as_batch=connection.dialect.name == "sqlite",
         )
         with context.begin_transaction():

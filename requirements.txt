@@ -12,6 +12,11 @@ pyjwt>=2.8
 pwdlib[argon2]>=0.2
 openai>=1.40
 tzdata>=2024.1
+# Documents and retrieval (Phase 4)
+pypdf>=5.1
+python-docx>=1.1
+pgvector>=0.3.6
+fastembed>=0.5
 
 # Development / testing
 pytest>=8.0

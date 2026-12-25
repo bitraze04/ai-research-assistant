@@ -20,6 +20,10 @@ function doc(
     content_type: "application/pdf",
     file_size: 245_760,
     status,
+    error_message: null,
+    page_count: null,
+    chunk_count: 0,
+    processed_at: null,
     created_at: "2026-11-02T09:00:00Z",
     updated_at: "2026-11-02T09:00:00Z",
     ...extra,
@@ -66,12 +70,77 @@ describe("documents page", () => {
     expect(backend.lastQuery()?.get("limit")).toBe("100");
   });
 
-  it("explains the empty state honestly", async () => {
-    mockDocuments([]);
-    renderApp("/documents");
+  it("uploads a file, follows its processing and offers to ask about it", async () => {
+    const backend = mockDocuments([]);
+    let body = "";
+    server.use(
+      http.post("*/api/v1/documents/upload", async ({ request }) => {
+        expect(request.headers.get("Authorization")).toBe("Bearer tok-abc");
+        body = await request.text(); // jsdom's File can't go through request.formData()
+        const created = doc(7, "plan.pdf", "pending");
+        backend.docs.push(created);
+        return HttpResponse.json(created, { status: 201 });
+      }),
+    );
+    const user = userEvent.setup();
+    const { router } = renderApp("/documents");
     expect(await screen.findByText("No documents yet")).toBeInTheDocument();
-    expect(screen.getByText(/Uploading files from the app isn't available yet/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /upload/i })).not.toBeInTheDocument();
+    await user.upload(
+      screen.getByLabelText("Choose files to upload"),
+      new File(["hello"], "plan.pdf", { type: "application/pdf" }),
+    );
+    const row = (await within(await screen.findByRole("table")).findByText("plan.pdf")).closest("tr")!;
+    expect(body).toMatch(/name="file"; filename="plan\.pdf"/);
+    expect(within(row).getAllByText("Waiting").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("list", { name: "Uploads" })).not.toBeInTheDocument();
+
+    backend.docs[0] = { ...backend.docs[0]!, status: "ready", page_count: 3 };
+    await user.click(await screen.findByRole("button", { name: "Ask about plan.pdf" }));
+    expect(await screen.findByRole("textbox", { name: "Message" })).toHaveValue(
+      'In my document "plan.pdf": ',
+    );
+    expect(router.state.location.pathname).toBe("/");
+  });
+
+  it("explains rejected files and lets them be dismissed", async () => {
+    mockDocuments([doc(1, "a.pdf", "ready")]);
+    server.use(
+      http.post("*/api/v1/documents/upload", () =>
+        apiError(409, "duplicate_document", 'You already uploaded this file as "a.pdf".'),
+      ),
+    );
+    const user = userEvent.setup({ applyAccept: false });
+    renderApp("/documents");
+    const input = await screen.findByLabelText("Choose files to upload");
+    await user.upload(input, [
+      new File(["x"], "photo.png"),
+      new File([], "empty.txt"),
+      new File(["x"], "b.pdf"),
+    ]);
+
+    const list = screen.getByRole("list", { name: "Uploads" });
+    expect(within(list).getByText(/Unsupported file type/)).toBeInTheDocument();
+    expect(within(list).getByText("The file is empty.")).toBeInTheDocument();
+    expect(await within(list).findByText(/already uploaded this file as "a.pdf"/)).toBeInTheDocument();
+
+    await user.click(within(list).getByRole("button", { name: "Dismiss photo.png" }));
+    expect(within(list).queryByText("photo.png")).not.toBeInTheDocument();
+  });
+
+  it("shows why processing failed and retries", async () => {
+    const backend = mockDocuments([doc(1, "scan.pdf", "failed", { error_message: "No text was found." })]);
+    server.use(
+      http.post("*/api/v1/documents/:id/reprocess", () => {
+        backend.docs[0] = doc(1, "scan.pdf", "processing");
+        return HttpResponse.json(backend.docs[0], { status: 202 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp("/documents");
+    expect(await screen.findByText("No text was found.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Process scan.pdf again" }));
+    expect((await within(table()).findAllByText("Processing")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("No text was found.")).not.toBeInTheDocument();
   });
 
   it("filters by name and status", async () => {

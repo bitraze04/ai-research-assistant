@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:16
+    image: pgvector/pgvector:pg16  # PostgreSQL 16 with the pgvector extension
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password
@@ -22,6 +22,9 @@ services:
       DATABASE_URL: postgresql+psycopg://postgres:password@db:5432/ai_research_assistant
     ports:
       - "8000:8000"
+    volumes:
+      - documents:/app/storage
+      - models:/app/.cache/models
     depends_on:
       db:
         condition: service_healthy
@@ -36,3 +39,5 @@ services:
 
 volumes:
   pgdata:
+  documents:
+  models:

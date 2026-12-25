@@ -100,6 +100,21 @@
         "title": "Body_login_api_v1_auth_login_post",
         "type": "object"
       },
+      "Body_upload_document_api_v1_documents_upload_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_document_api_v1_documents_upload_post",
+        "type": "object"
+      },
       "CallUsage": {
         "description": "Totals across every model call made to produce the reply.",
         "properties": {
@@ -233,35 +248,88 @@
         "title": "ChatSessionUpdate",
         "type": "object"
       },
-      "DocumentCreate": {
+      "CitationRead": {
         "properties": {
-          "content_type": {
-            "title": "Content Type",
-            "type": "string"
-          },
-          "file_size": {
-            "description": "File size in bytes.",
-            "exclusiveMinimum": 0.0,
-            "title": "File Size",
-            "type": "integer"
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null once the document has been deleted.",
+            "title": "Document Id"
           },
           "filename": {
-            "maxLength": 255,
-            "minLength": 1,
             "title": "Filename",
+            "type": "string"
+          },
+          "heading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading"
+          },
+          "marker": {
+            "description": "Marker 1 appears in the message text as `[S1]`.",
+            "title": "Marker",
+            "type": "integer"
+          },
+          "page_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page End"
+          },
+          "page_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Start"
+          },
+          "snippet": {
+            "description": "The cited passage (empty once the document has been deleted).",
+            "title": "Snippet",
             "type": "string"
           }
         },
         "required": [
+          "marker",
+          "document_id",
           "filename",
-          "content_type",
-          "file_size"
+          "heading",
+          "page_start",
+          "page_end",
+          "snippet"
         ],
-        "title": "DocumentCreate",
+        "title": "CitationRead",
         "type": "object"
       },
       "DocumentRead": {
         "properties": {
+          "chunk_count": {
+            "description": "Number of searchable passages.",
+            "title": "Chunk Count",
+            "type": "integer"
+          },
           "content_type": {
             "title": "Content Type",
             "type": "string"
@@ -270,6 +338,18 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why processing failed (status `failed` only).",
+            "title": "Error Message"
           },
           "file_size": {
             "title": "File Size",
@@ -283,6 +363,30 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Number of pages (PDF only).",
+            "title": "Page Count"
+          },
+          "processed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processed At"
           },
           "status": {
             "$ref": "#/components/schemas/DocumentStatus"
@@ -299,8 +403,12 @@
           "content_type",
           "file_size",
           "status",
+          "error_message",
+          "page_count",
+          "chunk_count",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "processed_at"
         ],
         "title": "DocumentRead",
         "type": "object"
@@ -346,6 +454,14 @@
       },
       "MessageRead": {
         "properties": {
+          "citations": {
+            "description": "Document passages this message cites (assistant messages only).",
+            "items": {
+              "$ref": "#/components/schemas/CitationRead"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
           "content": {
             "title": "Content",
             "type": "string"
@@ -1064,7 +1180,7 @@
     },
     "/api/v1/chat/sessions/{session_id}/ask": {
       "post": {
-        "description": "Send a message and get the assistant's reply.\n\nThe model may call read-only tools (current date/time, your document list,\nsearch of your past conversations) before answering; `tool_calls` in the\nresponse lists them. Both messages are saved only if the model succeeds; on\nany error nothing is stored, so the request can be retried. The first\nexchange in a session with the default title also generates a title.",
+        "description": "Send a message and get the assistant's reply.\n\nThe model may call read-only tools (current date/time, search of your\ndocuments and past conversations) before answering; `tool_calls` in the\nresponse lists them. Cited document passages appear as `[S1]` in the reply\nand are described in its `citations`. Both messages are saved only if the model succeeds; on\nany error nothing is stored, so the request can be retried. The first\nexchange in a session with the default title also generates a title.",
         "operationId": "ask_api_v1_chat_sessions__session_id__ask_post",
         "parameters": [
           {
@@ -1269,6 +1385,7 @@
     },
     "/api/v1/documents": {
       "get": {
+        "description": "List documents, newest first.",
         "operationId": "list_documents_api_v1_documents_get",
         "parameters": [
           {
@@ -1334,15 +1451,17 @@
         "tags": [
           "documents"
         ]
-      },
+      }
+    },
+    "/api/v1/documents/upload": {
       "post": {
-        "description": "Register document metadata. The file itself is uploaded in a later phase.",
-        "operationId": "create_document_api_v1_documents_post",
+        "description": "Upload a PDF, DOCX, TXT or Markdown file.\n\nThe file is indexed in the background: poll the document until its status\nis `ready` (searchable by the assistant) or `failed` (see `error_message`).",
+        "operationId": "upload_document_api_v1_documents_upload_post",
         "requestBody": {
           "content": {
-            "application/json": {
+            "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/DocumentCreate"
+                "$ref": "#/components/schemas/Body_upload_document_api_v1_documents_upload_post"
               }
             }
           },
@@ -1358,6 +1477,15 @@
               }
             },
             "description": "Successful Response"
+          },
+          "409": {
+            "description": "You already uploaded this exact file."
+          },
+          "413": {
+            "description": "The file is too large."
+          },
+          "415": {
+            "description": "Not a PDF, DOCX, TXT or Markdown file."
           },
           "422": {
             "content": {
@@ -1375,7 +1503,7 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Create Document",
+        "summary": "Upload Document",
         "tags": [
           "documents"
         ]
@@ -1383,6 +1511,7 @@
     },
     "/api/v1/documents/{document_id}": {
       "delete": {
+        "description": "Permanently delete a document and its file.",
         "operationId": "delete_document_api_v1_documents__document_id__delete",
         "parameters": [
           {
@@ -1463,6 +1592,97 @@
           }
         ],
         "summary": "Get Document",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/v1/documents/{document_id}/file": {
+      "get": {
+        "description": "Download the original file.",
+        "operationId": "download_document_api_v1_documents__document_id__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Download Document",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/v1/documents/{document_id}/reprocess": {
+      "post": {
+        "description": "Index a `failed` or `ready` document again.",
+        "operationId": "reprocess_document_api_v1_documents__document_id__reprocess_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Reprocess Document",
         "tags": [
           "documents"
         ]

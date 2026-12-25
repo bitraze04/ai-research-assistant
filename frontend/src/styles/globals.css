@@ -172,6 +172,20 @@
 
 /* Assistant replies: comfortable reading typography. */
 @layer components {
+  .upload-progress {
+    appearance: none;
+    @apply overflow-hidden rounded-full border-0 bg-muted text-primary;
+  }
+  .upload-progress::-webkit-progress-bar {
+    background: transparent;
+  }
+  .upload-progress::-webkit-progress-value {
+    @apply rounded-full bg-primary;
+  }
+  .upload-progress::-moz-progress-bar {
+    @apply rounded-full bg-primary;
+  }
+
   .markdown {
     @apply text-reading text-foreground;
     overflow-wrap: anywhere;

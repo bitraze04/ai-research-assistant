@@ -48,6 +48,7 @@ production build (`vite preview`) and the real FastAPI backend and database. It 
 both servers itself (or reuses ones already running) and covers:
 
 - sign-in, registration, sign-out, wrong password, duplicate email, redirects
+- uploading a PDF, asking about it and opening the cited passage,
 - a real conversation with the configured model (skip with `E2E_SKIP_LLM=1`),
   auto-title, reload, rename and delete
 - command menu, shortcuts, settings, theme persistence, sidebar
@@ -57,6 +58,7 @@ both servers itself (or reuses ones already running) and covers:
 - **security headers**: every test runs under the production Content-Security-Policy
   and fails on any violation or uncaught page error (`e2e/fixtures.ts`)
 
+Set `E2E_API_PORT` to start the test API beside one already running on port 8000.
 Test accounts are `e2e-…@example.com`; `scripts/e2e_cleanup.py` deletes them before and
 after each run. Install the browser once with `npx playwright install chromium`.
 
@@ -91,7 +93,7 @@ src/
   features/
     auth/         API calls, auth provider and context, route guards, pages
     chat/         sessions and messages: queries, cache updates, sidebar, workspace pages
-    documents/    document list, filters, delete
+    documents/    upload, processing status, filters, download, delete
     settings/     account, appearance, usage statistics
   lib/
     api/          typed client, generated schema, errors, type aliases

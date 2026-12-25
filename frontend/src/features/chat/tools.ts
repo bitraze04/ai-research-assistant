@@ -1,9 +1,10 @@
 import type { ToolCallSummary } from "@/lib/api/types";
 
-/** Human labels for the backend's tool names (app/ai/tools/builtin.py). */
+/** Human labels for the backend's tool names (app/application/tools/). */
 const LABELS: Record<string, string> = {
   get_current_datetime: "Checked the date and time",
   list_documents: "Looked up your documents",
+  search_documents: "Searched your documents",
   search_conversations: "Searched past conversations",
 };
 

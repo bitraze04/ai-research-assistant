@@ -6,7 +6,7 @@ os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256-signin
 os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
 
 # Never read the developer's real .env (it holds real keys) during tests.
-from app.core.config import Settings  # noqa: E402
+from app.core.Config import Settings  # noqa: E402
 
 Settings.model_config["env_file"] = None
 
@@ -18,11 +18,21 @@ from sqlalchemy import create_engine, event  # noqa: E402
 from sqlalchemy.orm import Session, sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
-import app.models  # noqa: E402, F401
-from app.ai.llm.fake import FakeLLMProvider  # noqa: E402
-from app.db.base import Base  # noqa: E402
-from app.db.session import get_db  # noqa: E402
-from app.dependencies.llm import get_llm_provider  # noqa: E402
+import app.domain.entities  # noqa: E402, F401
+from app.api.Dependencies import (  # noqa: E402
+    build_ingestion_service,
+    get_embedding_provider,
+    get_ingestion_queue,
+    get_llm_provider,
+    get_storage,
+)
+from app.application.services.ingestion_service import IngestionService  # noqa: E402
+from app.domain.entities.base import Base  # noqa: E402
+from app.domain.exceptions.documents import EmbeddingError  # noqa: E402
+from app.infrastructure.database.session import get_db  # noqa: E402
+from app.infrastructure.embeddings.providers import FakeEmbeddingProvider  # noqa: E402
+from app.infrastructure.llm.fake import FakeLLMProvider  # noqa: E402
+from app.infrastructure.storage.local import LocalFileStorage  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -53,8 +63,36 @@ def fake_llm() -> FakeLLMProvider:
     return FakeLLMProvider()
 
 
+class SwitchableEmbedder(FakeEmbeddingProvider):
+    """The fake embedder, with a switch to simulate an outage."""
+
+    fail = False
+
+    def embed_query(self, text: str) -> list[float]:
+        if self.fail:
+            raise EmbeddingError("Embedding is down.")
+        return super().embed_query(text)
+
+
+class InlineQueue:
+    """Processes documents immediately, so tests don't have to wait."""
+
+    def __init__(self, service: IngestionService):
+        self.submit = service.process
+
+
 @pytest.fixture()
-def client(session_factory, fake_llm) -> Iterator[TestClient]:
+def embedder() -> SwitchableEmbedder:
+    return SwitchableEmbedder()
+
+
+@pytest.fixture()
+def storage(tmp_path) -> LocalFileStorage:
+    return LocalFileStorage(tmp_path / "storage")
+
+
+@pytest.fixture()
+def client(session_factory, fake_llm, embedder, storage) -> Iterator[TestClient]:
     def override_get_db() -> Iterator[Session]:
         db = session_factory()
         try:
@@ -64,6 +102,11 @@ def client(session_factory, fake_llm) -> Iterator[TestClient]:
 
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_llm_provider] = lambda: fake_llm
+    app.dependency_overrides[get_storage] = lambda: storage
+    app.dependency_overrides[get_embedding_provider] = lambda: embedder
+    app.dependency_overrides[get_ingestion_queue] = lambda: InlineQueue(
+        build_ingestion_service(session_factory, storage, embedder)
+    )
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

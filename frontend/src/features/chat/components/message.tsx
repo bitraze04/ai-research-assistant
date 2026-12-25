@@ -8,7 +8,9 @@ import type { Message, ToolCallSummary } from "@/lib/api/types";
 import { useCopy } from "@/lib/use-copy";
 import { cn } from "@/lib/utils";
 
+import { textWithSources } from "../citations";
 import { summarizeTools, toolLabel } from "../tools";
+import { SourcesList } from "./citation";
 import { Markdown } from "./markdown";
 
 function Time({ iso }: { iso: string }) {
@@ -87,9 +89,10 @@ export const MessageView = React.memo(function MessageView({ message }: { messag
   return (
     <article className="group/msg" aria-label="Assistant reply">
       <ToolChips calls={message.tool_calls ?? []} />
-      <Markdown content={message.content} />
+      <Markdown content={message.content} citations={message.citations} />
+      <SourcesList citations={message.citations ?? []} />
       <div className="mt-1.5 -ml-1.5 flex items-center gap-1 opacity-100 transition-opacity md:opacity-0 md:group-focus-within/msg:opacity-100 md:group-hover/msg:opacity-100">
-        <CopyButton text={message.content} />
+        <CopyButton text={textWithSources(message.content, message.citations ?? [])} />
         <Time iso={message.created_at} />
       </div>
     </article>

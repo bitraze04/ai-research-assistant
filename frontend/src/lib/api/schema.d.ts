@@ -123,9 +123,10 @@ export interface paths {
          * Ask
          * @description Send a message and get the assistant's reply.
          *
-         *     The model may call read-only tools (current date/time, your document list,
-         *     search of your past conversations) before answering; `tool_calls` in the
-         *     response lists them. Both messages are saved only if the model succeeds; on
+         *     The model may call read-only tools (current date/time, search of your
+         *     documents and past conversations) before answering; `tool_calls` in the
+         *     response lists them. Cited document passages appear as `[S1]` in the reply
+         *     and are described in its `citations`. Both messages are saved only if the model succeeds; on
          *     any error nothing is stored, so the request can be retried. The first
          *     exchange in a session with the default title also generates a title.
          */
@@ -167,14 +168,36 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Documents */
+        /**
+         * List Documents
+         * @description List documents, newest first.
+         */
         get: operations["list_documents_api_v1_documents_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
         /**
-         * Create Document
-         * @description Register document metadata. The file itself is uploaded in a later phase.
+         * Upload Document
+         * @description Upload a PDF, DOCX, TXT or Markdown file.
+         *
+         *     The file is indexed in the background: poll the document until its status
+         *     is `ready` (searchable by the assistant) or `failed` (see `error_message`).
          */
-        post: operations["create_document_api_v1_documents_post"];
+        post: operations["upload_document_api_v1_documents_upload_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -192,8 +215,51 @@ export interface paths {
         get: operations["get_document_api_v1_documents__document_id__get"];
         put?: never;
         post?: never;
-        /** Delete Document */
+        /**
+         * Delete Document
+         * @description Permanently delete a document and its file.
+         */
         delete: operations["delete_document_api_v1_documents__document_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{document_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Document
+         * @description Download the original file.
+         */
+        get: operations["download_document_api_v1_documents__document_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{document_id}/reprocess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reprocess Document
+         * @description Index a `failed` or `ready` document again.
+         */
+        post: operations["reprocess_document_api_v1_documents__document_id__reprocess_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -282,6 +348,14 @@ export interface components {
             /** Username */
             username: string;
         };
+        /** Body_upload_document_api_v1_documents_upload_post */
+        Body_upload_document_api_v1_documents_upload_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /**
          * CallUsage
          * @description Totals across every model call made to produce the reply.
@@ -356,20 +430,39 @@ export interface components {
             /** Title */
             title: string;
         };
-        /** DocumentCreate */
-        DocumentCreate: {
-            /** Content Type */
-            content_type: string;
+        /** CitationRead */
+        CitationRead: {
             /**
-             * File Size
-             * @description File size in bytes.
+             * Document Id
+             * @description Null once the document has been deleted.
              */
-            file_size: number;
+            document_id: string | null;
             /** Filename */
             filename: string;
+            /** Heading */
+            heading: string | null;
+            /**
+             * Marker
+             * @description Marker 1 appears in the message text as `[S1]`.
+             */
+            marker: number;
+            /** Page End */
+            page_end: number | null;
+            /** Page Start */
+            page_start: number | null;
+            /**
+             * Snippet
+             * @description The cited passage (empty once the document has been deleted).
+             */
+            snippet: string;
         };
         /** DocumentRead */
         DocumentRead: {
+            /**
+             * Chunk Count
+             * @description Number of searchable passages.
+             */
+            chunk_count: number;
             /** Content Type */
             content_type: string;
             /**
@@ -377,6 +470,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Error Message
+             * @description Why processing failed (status `failed` only).
+             */
+            error_message: string | null;
             /** File Size */
             file_size: number;
             /** Filename */
@@ -386,6 +484,13 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Page Count
+             * @description Number of pages (PDF only).
+             */
+            page_count: number | null;
+            /** Processed At */
+            processed_at: string | null;
             status: components["schemas"]["DocumentStatus"];
             /**
              * Updated At
@@ -413,6 +518,11 @@ export interface components {
         };
         /** MessageRead */
         MessageRead: {
+            /**
+             * Citations
+             * @description Document passages this message cites (assistant messages only).
+             */
+            citations?: components["schemas"]["CitationRead"][];
             /** Content */
             content: string;
             /**
@@ -979,7 +1089,7 @@ export interface operations {
             };
         };
     };
-    create_document_api_v1_documents_post: {
+    upload_document_api_v1_documents_upload_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -988,7 +1098,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DocumentCreate"];
+                "multipart/form-data": components["schemas"]["Body_upload_document_api_v1_documents_upload_post"];
             };
         };
         responses: {
@@ -1000,6 +1110,27 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DocumentRead"];
                 };
+            };
+            /** @description You already uploaded this exact file. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file is too large. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a PDF, DOCX, TXT or Markdown file. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -1060,6 +1191,66 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_document_api_v1_documents__document_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reprocess_document_api_v1_documents__document_id__reprocess_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentRead"];
+                };
             };
             /** @description Validation Error */
             422: {

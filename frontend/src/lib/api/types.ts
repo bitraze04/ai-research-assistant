@@ -9,6 +9,7 @@ export type ChatSession = Schemas["ChatSessionRead"];
 export type ChatSessionDetail = Schemas["ChatSessionDetail"];
 export type Message = Schemas["MessageRead"];
 export type MessageRole = Schemas["MessageRole"];
+export type Citation = Schemas["CitationRead"];
 export type ToolCallSummary = Schemas["ToolCallSummary"];
 export type AskResponse = Schemas["AskResponse"];
 export type Document = Schemas["DocumentRead"];

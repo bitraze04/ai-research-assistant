@@ -13,9 +13,10 @@ import { NEW_CHAT_DRAFT, useDraft } from "../drafts";
 import { useCreateSession } from "../queries";
 import { useSendMessage } from "../send-message";
 
-/** Starters that only use what the backend can actually do (see app/ai/tools). */
+/** Starters that only use what the backend can actually do (see app/application/tools). */
 const STARTERS = [
   { label: "Which documents do I have?", text: "Which documents do I have, and what state are they in?" },
+  { label: "Ask about my documents", text: "According to my documents, " },
   { label: "Search my past conversations", text: "Search my past conversations for " },
   { label: "Explain a concept", text: "Explain, step by step and with an example: " },
 ];
