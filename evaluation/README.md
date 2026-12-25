@@ -28,6 +28,7 @@ It uses `DATABASE_URL` and your LLM settings, and **spends LLM tokens**:
     python scripts/evaluate_answers.py --check-judge    # is the judge itself reliable?
 
 If the provider's limit is reached, run the same command later to continue.
+Only questions in both runs are compared with the baseline.
 Answers and reasons are saved in `results/latest.json` (not committed).
 
 `answer_cases.json` has three kinds of question: `document` (the corpus answers

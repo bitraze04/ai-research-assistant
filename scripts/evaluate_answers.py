@@ -256,20 +256,26 @@ def summarize(results: list[dict]) -> dict[str, list[int]]:
 
 def report(run: dict) -> None:
     summary = summarize(run["results"])
-    baseline = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() else None
-    print(f"\n{'check':<18}{'passed':>10}{'':>7}{'baseline':>12}")
+    baseline = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() else {"checks": {}}
+    print(f"\n{'check':<18}{'passed':>10}")
     for name in sorted(summary, key=lambda n: (n == "all_checks", n)):
         passed, total = summary[name]
-        before = (baseline or {}).get("summary", {}).get(name)
-        compared = f"{before[0]}/{before[1]}" if before else "-"
-        print(f"{name:<18}{f'{passed}/{total}':>10}{passed / total:>7.0%}{compared:>12}")
+        print(f"{name:<18}{f'{passed}/{total}':>10}{passed / total:>7.0%}")
     done = run["results"]
+    if shared := [r for r in done if r["id"] in baseline["checks"]]:
+        now = summarize(shared)
+        before = summarize([{"checks": baseline["checks"][r["id"]]} for r in shared])
+        print(f"\nThe {len(shared)} questions also in the baseline (prompt {baseline['prompt']}):")
+        print(f"{'check':<18}{'baseline':>10}{'now':>10}")
+        for name in sorted(now.keys() | before.keys(), key=lambda n: (n == "all_checks", n)):
+            old, new = ("{}/{}".format(*s[name]) if name in s else "-" for s in (before, now))
+            print(f"{name:<18}{old:>10}{new:>10}")
     answered = [r for r in done if r["checks"]["answered"]]
     count = len(answered) or 1
     print(f"\nPer answer: {sum(r['tokens'] for r in answered) // count} tokens to answer, "
           f"{sum(r['judge_tokens'] for r in answered) // count} to judge, "
           f"{sum(r['seconds'] for r in answered) / count:.1f} s")
-    if baseline and baseline["cases"] != run["cases"]:
+    if baseline["checks"] and baseline["cases"] != run["cases"]:
         print("Note: the questions changed since the baseline, so the numbers aren't comparable.")
     for result in done:
         failed = [n for n, ok in result["checks"].items() if not ok]
@@ -316,7 +322,7 @@ def main() -> None:
     parser.add_argument("--only", choices=METRICS, help="only this kind of question")
     parser.add_argument("--judge-model", help="grade with another model of the same provider")
     parser.add_argument("--restart", action="store_true", help="forget the unfinished run")
-    parser.add_argument("--save-baseline", action="store_true", help="save the finished run's scores to compare with")
+    parser.add_argument("--save-baseline", action="store_true", help="save this run's scores to compare with")
     parser.add_argument("--check-judge", action="store_true", help="only test the judge")
     args = parser.parse_args()
 
@@ -373,10 +379,8 @@ def main() -> None:
     if run["results"]:
         report(run)
     if args.save_baseline:
-        if len(run["results"]) < len(cases):
-            sys.exit("\nBaseline not saved: the run isn't finished.")
-        save(BASELINE, {**settings, "summary": summarize(run["results"])})
-        print(f"\nSaved {BASELINE.relative_to(ROOT)}")
+        save(BASELINE, {**settings, "checks": {r["id"]: r["checks"] for r in run["results"]}})
+        print(f"\nSaved {len(run['results'])} questions in {BASELINE.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

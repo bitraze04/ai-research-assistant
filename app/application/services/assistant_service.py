@@ -1,5 +1,6 @@
 """Generate assistant replies for chat sessions, with optional tool use."""
 
+import json
 import logging
 import uuid
 from dataclasses import dataclass, field
@@ -27,6 +28,7 @@ from app.domain.dtos.retrieval import RetrievedPassage
 from app.domain.entities.chat import ChatSession, Message
 from app.domain.entities.citation import MessageCitation
 from app.domain.entities.user import User
+from app.domain.enum.document_status import DocumentStatus
 from app.domain.enum.message_role import MessageRole
 from app.domain.exceptions.application_exception import NotFoundError
 from app.domain.exceptions.llm import LLMError, LLMResponseError
@@ -34,7 +36,12 @@ from app.domain.interfaces.chat_repository import IChatRepository
 from app.domain.interfaces.chunk_repository import IChunkRepository
 from app.domain.interfaces.document_repository import IDocumentRepository
 from app.domain.interfaces.llm_provider import ChatMessage, ILLMProvider, LLMResult
-from app.shared.constants.prompts import CHAT_SYSTEM_PROMPT, NO_TOOLS_LEFT_PROMPT, TITLE_SYSTEM_PROMPT
+from app.shared.constants.prompts import (
+    CHAT_SYSTEM_PROMPT,
+    DOCUMENTS_PROMPT,
+    NO_TOOLS_LEFT_PROMPT,
+    TITLE_SYSTEM_PROMPT,
+)
 from app.shared.utils.time import utcnow
 
 logger = logging.getLogger(__name__)
@@ -42,6 +49,9 @@ logger = logging.getLogger(__name__)
 # Upper bound on rows loaded per request; the token budget trims further.
 MAX_HISTORY_MESSAGES = 100
 TITLE_INPUT_CHARS = 1000
+# Document names shown to the model with every question.
+MAX_LISTED_DOCUMENTS = 20
+MAX_LISTED_NAME_CHARS = 100
 
 
 @dataclass
@@ -94,7 +104,7 @@ class AssistantService(IAssistantService):
             if m.role in (MessageRole.USER, MessageRole.ASSISTANT)
         ]
         history.append(ChatMessage("user", data.content))
-        context = build_context(CHAT_SYSTEM_PROMPT, history, get_settings().llm_context_token_budget)
+        context = build_context(self._system_prompt(user), history, get_settings().llm_context_token_budget)
 
         # End the read transaction so no DB connection is held during the
         # (potentially slow) model call.
@@ -141,6 +151,20 @@ class AssistantService(IAssistantService):
                 latency_ms=sum(r.latency_ms for r in turn.results),
             ),
         )
+
+    def _system_prompt(self, user: User) -> str:
+        """The chat prompt, plus the names of the user's searchable documents."""
+        if not self.tools:
+            return CHAT_SYSTEM_PROMPT
+        documents, total = self.documents.search_for_user(
+            user.id, status=DocumentStatus.READY, limit=MAX_LISTED_DOCUMENTS
+        )
+        if not documents:
+            return CHAT_SYSTEM_PROMPT
+        more = f" (the newest {len(documents)} of {total})" if total > len(documents) else ""
+        # JSON keeps an odd filename on one line, inside quotes.
+        names = json.dumps([d.filename[:MAX_LISTED_NAME_CHARS] for d in documents], ensure_ascii=False)
+        return CHAT_SYSTEM_PROMPT + "\n" + DOCUMENTS_PROMPT.format(more=more, names=names)
 
     # -- the tool loop ---------------------------------------------------------
 
