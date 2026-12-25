@@ -17,6 +17,10 @@ const python =
 export const PYTHON = python;
 export const REPO_ROOT = root;
 
+// Override these to run beside a development server, e.g. on a scratch database.
+const apiPort = process.env.E2E_API_PORT ?? "8000";
+const apiUrl = `http://127.0.0.1:${apiPort}`;
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -39,15 +43,16 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `"${python}" -m uvicorn app.main:app --port 8000`,
+      command: `"${python}" -m uvicorn app.main:app --port ${apiPort}`,
       cwd: root,
-      url: "http://127.0.0.1:8000/health",
+      url: `${apiUrl}/health`,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },
     {
       command: "npm run build && npx vite preview --port 4173 --strictPort --host 127.0.0.1",
       url: "http://127.0.0.1:4173",
+      env: { BACKEND_URL: apiUrl },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },

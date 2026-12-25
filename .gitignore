@@ -15,6 +15,10 @@ venv/
 .env.*
 !.env.example
 
+# Uploaded documents and downloaded models
+/storage/
+/.cache/
+
 # Local databases
 *.db
 *.sqlite
@@ -25,3 +29,6 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Answer evaluation runs (evaluation/baseline.json is kept)
+/evaluation/results/

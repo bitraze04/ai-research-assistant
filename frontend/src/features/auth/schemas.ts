@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Mirrors backend validation (app/schemas/auth.py): email format, password 8–128.
+// Mirrors backend validation (app/domain/dtos/auth.py): email format, password 8–128.
 const email = z
   .string()
   .trim()

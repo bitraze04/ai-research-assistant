@@ -20,7 +20,7 @@ export function getSession(id: string): Promise<ChatSessionDetail> {
 }
 
 /**
- * Must equal DEFAULT_SESSION_TITLE in app/schemas/chat.py: the backend only
+ * Must equal DEFAULT_SESSION_TITLE in app/domain/dtos/chat.py: the backend only
  * auto-titles a session after its first reply while it still has this title.
  */
 export const DEFAULT_SESSION_TITLE = "New conversation";

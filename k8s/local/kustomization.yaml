@@ -1,0 +1,15 @@
+# Kubernetes on your own computer, with PostgreSQL inside the cluster.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-research
+resources:
+  - namespace.yaml
+  - postgres.yaml
+  - ../base
+# Built locally. Use a new tag for every build: the cluster keeps its own copy of
+# each tag, so rebuilding an existing one changes nothing.
+images:
+  - name: ai-research-api
+    newTag: v3
+  - name: ai-research-web
+    newTag: v3

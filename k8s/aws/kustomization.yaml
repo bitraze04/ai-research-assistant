@@ -1,0 +1,22 @@
+# Amazon EKS (Auto Mode). Not deployed yet: replace the REPLACE_ME values first.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-research
+resources:
+  - namespace.yaml
+  - storage-class.yaml
+  - ingress.yaml
+  - ../base
+images:
+  - name: ai-research-api
+    newName: REPLACE_ME.dkr.ecr.REPLACE_ME.amazonaws.com/ai-research-api
+    newTag: REPLACE_ME
+  - name: ai-research-web
+    newName: REPLACE_ME.dkr.ecr.REPLACE_ME.amazonaws.com/ai-research-web
+    newTag: REPLACE_ME
+patches:
+  - target: { kind: PersistentVolumeClaim, name: documents }
+    patch: |
+      - op: add
+        path: /spec/storageClassName
+        value: documents

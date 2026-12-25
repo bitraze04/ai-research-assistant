@@ -8,6 +8,7 @@ import { type ThemePreference, useTheme } from "@/lib/theme/theme-context";
 import { useDocumentTitle } from "@/lib/use-document-title";
 import { cn } from "@/lib/utils";
 
+import { McpSection } from "../components/mcp-section";
 import { UsageSection } from "../components/usage-section";
 
 const memberSince = new Intl.DateTimeFormat(undefined, { dateStyle: "long" });
@@ -103,6 +104,14 @@ export function SettingsPage() {
             description="Your AI model requests and tokens across all conversations. One message can use several requests: for tools and for naming a new conversation."
           >
             <UsageSection />
+          </Section>
+
+          <Section
+            id="mcp"
+            title="Connect AI apps"
+            description="Let AI apps that support MCP, such as Claude, search your documents and past conversations here. They can read, but not change anything."
+          >
+            <McpSection />
           </Section>
 
           <Section id="session" title="Session">

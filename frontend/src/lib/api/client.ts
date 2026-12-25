@@ -22,6 +22,15 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
   onUnauthorized = handler;
 }
 
+/** For requests made outside this client (file uploads need XMLHttpRequest). */
+export function notifyUnauthorized(): void {
+  onUnauthorized?.();
+}
+
+export function apiUrl(path: string): string {
+  return new URL(path, baseUrl).toString();
+}
+
 const authMiddleware: Middleware = {
   onRequest({ request }) {
     const token = tokenStore.getToken();

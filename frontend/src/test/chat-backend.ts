@@ -4,7 +4,7 @@
  */
 import { delay, http, HttpResponse } from "msw";
 
-import type { AskResponse, ChatSession, Message, ToolCallSummary } from "@/lib/api/types";
+import type { AskResponse, ChatSession, Citation, Message, ToolCallSummary } from "@/lib/api/types";
 
 import { apiError, server } from "./server";
 
@@ -13,7 +13,13 @@ interface StoredSession extends ChatSession {
 }
 
 type AskResult =
-  | { reply: string; title?: string; toolCalls?: ToolCallSummary[]; truncated?: boolean }
+  | {
+      reply: string;
+      title?: string;
+      toolCalls?: ToolCallSummary[];
+      citations?: Citation[];
+      truncated?: boolean;
+    }
   | { status: number; code: string; message: string; retryAfter?: number };
 
 export function createChatBackend(seed: StoredSession[] = []) {
@@ -29,6 +35,7 @@ export function createChatBackend(seed: StoredSession[] = []) {
     role: Message["role"],
     content: string,
     tool_calls: ToolCallSummary[] = [],
+    citations: Citation[] = [],
   ): Message => ({
     id: nextMessageId++,
     session_id: sessionId,
@@ -36,6 +43,7 @@ export function createChatBackend(seed: StoredSession[] = []) {
     content,
     created_at: new Date().toISOString(),
     tool_calls,
+    citations,
   });
 
   server.use(
@@ -86,7 +94,13 @@ export function createChatBackend(seed: StoredSession[] = []) {
         return response; // like the backend: nothing stored on failure
       }
       const user_message = message(session.id, "user", content);
-      const assistant_message = message(session.id, "assistant", result.reply, result.toolCalls);
+      const assistant_message = message(
+        session.id,
+        "assistant",
+        result.reply,
+        result.toolCalls,
+        result.citations,
+      );
       session.messages.push(user_message, assistant_message);
       if (result.title) session.title = result.title;
       session.updated_at = assistant_message.created_at;

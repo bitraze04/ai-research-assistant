@@ -8,7 +8,14 @@ export function StatusBadge({ status }: { status: DocumentStatus }) {
   const Icon = meta.icon;
   return (
     <span className="inline-flex items-center gap-1.5 text-sm text-foreground">
-      <Icon aria-hidden className={cn("size-3.5 shrink-0", meta.className)} />
+      <Icon
+        aria-hidden
+        className={cn(
+          "size-3.5 shrink-0",
+          meta.className,
+          status === "processing" && "animate-spin motion-reduce:animate-none",
+        )}
+      />
       {meta.label}
     </span>
   );

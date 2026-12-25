@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap } from "@/lib/api/client";
 import type { UsageSummary } from "@/lib/api/types";
@@ -16,5 +16,29 @@ export function useUsage() {
     queryFn: fetchUsage,
     staleTime: 0,
     refetchOnMount: "always",
+  });
+}
+
+const mcpKeyStatus = ["mcp", "key"] as const;
+
+export function useMcpKey() {
+  return useQuery({ queryKey: mcpKeyStatus, queryFn: () => unwrap(api.GET("/api/v1/mcp/key")) });
+}
+
+export function useCreateMcpKey() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.POST("/api/v1/mcp/key")),
+    // The key itself stays out of the cache: it is shown once and forgotten.
+    onSuccess: ({ created_at }) => client.setQueryData(mcpKeyStatus, { created_at }),
+    gcTime: 0,
+  });
+}
+
+export function useDeleteMcpKey() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.DELETE("/api/v1/mcp/key")),
+    onSuccess: () => client.setQueryData(mcpKeyStatus, { created_at: null }),
   });
 }

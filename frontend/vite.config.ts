@@ -23,6 +23,8 @@ export default defineConfig(({ mode }) => {
       alias: { "@": path.resolve(import.meta.dirname, "src") },
     },
     build: {
+      // Never inline fonts as data: URLs; the Content-Security-Policy blocks them.
+      assetsInlineLimit: (file) => (/\.(woff2?|ttf)$/.test(file) ? false : undefined),
       rolldownOptions: {
         output: {
           // Framework code changes rarely: a separate file stays cached in the

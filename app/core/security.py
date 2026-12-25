@@ -1,10 +1,12 @@
+import hashlib
+import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
 import jwt
 from pwdlib import PasswordHash
 
-from app.core.config import get_settings
+from app.core.Config import get_settings
 
 _password_hash = PasswordHash.recommended()  # Argon2id
 
@@ -24,6 +26,18 @@ _DUMMY_HASH = _password_hash.hash("dummy-password-for-timing")
 
 def verify_dummy_password(password: str) -> None:
     _password_hash.verify(password, _DUMMY_HASH)
+
+
+MCP_KEY_PREFIX = "rka_"  # makes a leaked key recognisable
+
+
+def generate_mcp_key() -> str:
+    return MCP_KEY_PREFIX + secrets.token_urlsafe(32)
+
+
+def hash_mcp_key(key: str) -> str:
+    """A fast hash is enough: unlike a password, the key is long and random."""
+    return hashlib.sha256(key.encode()).hexdigest()
 
 
 def create_access_token(user_id: uuid.UUID) -> tuple[str, int]:

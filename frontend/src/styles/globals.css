@@ -172,6 +172,20 @@
 
 /* Assistant replies: comfortable reading typography. */
 @layer components {
+  .upload-progress {
+    appearance: none;
+    @apply overflow-hidden rounded-full border-0 bg-muted text-primary;
+  }
+  .upload-progress::-webkit-progress-bar {
+    background: transparent;
+  }
+  .upload-progress::-webkit-progress-value {
+    @apply rounded-full bg-primary;
+  }
+  .upload-progress::-moz-progress-bar {
+    @apply rounded-full bg-primary;
+  }
+
   .markdown {
     @apply text-reading text-foreground;
     overflow-wrap: anywhere;
@@ -184,6 +198,12 @@
   }
   .markdown :where(p, ul, ol, blockquote, .code-block, .table-wrap) {
     margin-block: 0.85em;
+  }
+  /* Long formulas scroll instead of widening the page. */
+  .markdown .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-block: 0.25em;
   }
   .markdown :where(h1, h2, h3, h4) {
     @apply font-semibold tracking-tight text-foreground;

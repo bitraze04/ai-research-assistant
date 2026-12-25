@@ -1,12 +1,12 @@
 services:
   db:
-    image: postgres:16
+    image: pgvector/pgvector:pg16  # PostgreSQL 16 with the pgvector extension
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password
       POSTGRES_DB: ai_research_assistant
     ports:
-      - "5432:5432"
+      - "5433:5432"  # 5433 on your computer, so it can run beside a local PostgreSQL
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -15,20 +15,35 @@ services:
       timeout: 3s
       retries: 10
 
+  # Updates the database tables, then exits. The API waits for it.
+  migrate:
+    build: .
+    image: ai-research-api
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:password@db:5432/ai_research_assistant
+    depends_on:
+      db:
+        condition: service_healthy
+    command: alembic upgrade head
+
   api:
     build: .
+    image: ai-research-api
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://postgres:password@db:5432/ai_research_assistant
     ports:
       - "8000:8000"
+    volumes:
+      - documents:/app/storage
     depends_on:
-      db:
-        condition: service_healthy
-    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+      migrate:
+        condition: service_completed_successfully
 
   web:
     build: ./frontend
+    image: ai-research-web
     ports:
       - "8080:8080"
     depends_on:
@@ -36,3 +51,4 @@ services:
 
 volumes:
   pgdata:
+  documents:

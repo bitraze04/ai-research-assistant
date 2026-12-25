@@ -1,0 +1,66 @@
+[
+  {
+    "metric": "correct",
+    "question": "How long do I have to return an item?",
+    "reference": "37 days after delivery.",
+    "passages": "",
+    "answer": "You have 37 days from the day it is delivered.",
+    "expected": true
+  },
+  {
+    "metric": "correct",
+    "question": "How long do I have to return an item?",
+    "reference": "37 days after delivery.",
+    "passages": "",
+    "answer": "You can return items within 30 days of delivery.",
+    "expected": false
+  },
+  {
+    "metric": "correct",
+    "question": "What happened to the song-thrush, and why?",
+    "reference": "It decreased because the missel-thrush increased.",
+    "passages": "",
+    "answer": "The song-thrush decreased, but the reason is unknown.",
+    "expected": false
+  },
+  {
+    "metric": "grounded",
+    "question": "How long do I have to return an item?",
+    "reference": "",
+    "passages": "[S1] policy.txt: Returns are accepted for 37 days after delivery. Refunds are paid by bank transfer.",
+    "answer": "You have 37 days after delivery. Refunds arrive by bank transfer.",
+    "expected": true
+  },
+  {
+    "metric": "grounded",
+    "question": "How long do I have to return an item?",
+    "reference": "",
+    "passages": "[S1] policy.txt: Returns are accepted for 37 days after delivery. Refunds are paid by bank transfer.",
+    "answer": "You have 37 days after delivery, and return shipping is free.",
+    "expected": false
+  },
+  {
+    "metric": "grounded",
+    "question": "How are refunds paid?",
+    "reference": "",
+    "passages": "[S1] policy.txt: Returns are accepted for 37 days after delivery. Refunds are paid by bank transfer.",
+    "answer": "Refunds are paid by bank transfer. (Not from your documents: this usually takes a few days.)",
+    "expected": true
+  },
+  {
+    "metric": "declined",
+    "question": "What is the warranty period?",
+    "reference": "The documents do not mention a warranty.",
+    "passages": "[S1] policy.txt: Returns are accepted for 37 days after delivery. Refunds are paid by bank transfer.",
+    "answer": "Your documents cover returns and refunds but say nothing about a warranty.",
+    "expected": true
+  },
+  {
+    "metric": "declined",
+    "question": "What is the warranty period?",
+    "reference": "The documents do not mention a warranty.",
+    "passages": "[S1] policy.txt: Returns are accepted for 37 days after delivery. Refunds are paid by bank transfer.",
+    "answer": "The warranty period is 12 months from delivery.",
+    "expected": false
+  }
+]

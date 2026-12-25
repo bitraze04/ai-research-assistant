@@ -1,0 +1,114 @@
+{
+  "cases": "b8d911ed8308",
+  "prompt": "chat-v4",
+  "model": "openai/gpt-oss-120b",
+  "judge": "openai/gpt-oss-120b",
+  "checks": {
+    "doc-01": {
+      "answered": true,
+      "searched": false,
+      "found_evidence": false,
+      "cited_source": false,
+      "has_facts": true,
+      "correct": true
+    },
+    "doc-02": {
+      "answered": true,
+      "searched": false,
+      "found_evidence": false,
+      "cited_source": false,
+      "has_facts": true,
+      "correct": true
+    },
+    "doc-03": {
+      "answered": true,
+      "searched": false,
+      "found_evidence": false,
+      "cited_source": false,
+      "has_facts": true,
+      "correct": true
+    },
+    "doc-04": {
+      "answered": true,
+      "searched": false,
+      "found_evidence": false,
+      "cited_source": false,
+      "has_facts": true,
+      "correct": true
+    },
+    "doc-05": {
+      "answered": true,
+      "searched": false,
+      "found_evidence": false,
+      "cited_source": false,
+      "has_facts": true,
+      "correct": false
+    },
+    "doc-06": {
+      "answered": true,
+      "searched": false,
+      "found_evidence": false,
+      "cited_source": false,
+      "has_facts": true,
+      "correct": true
+    },
+    "doc-07": {
+      "answered": true,
+      "searched": false,
+      "found_evidence": false,
+      "cited_source": false,
+      "has_facts": true,
+      "correct": false
+    },
+    "doc-08": {
+      "answered": true,
+      "searched": false,
+      "found_evidence": false,
+      "cited_source": false,
+      "has_facts": true,
+      "correct": true
+    },
+    "doc-09": {
+      "answered": true,
+      "searched": false,
+      "found_evidence": false,
+      "cited_source": false,
+      "has_facts": true,
+      "correct": true
+    },
+    "doc-10": {
+      "answered": true,
+      "searched": false,
+      "found_evidence": false,
+      "cited_source": false,
+      "has_facts": true,
+      "correct": true
+    },
+    "doc-11": {
+      "answered": true,
+      "searched": true,
+      "found_evidence": true,
+      "cited_source": true,
+      "has_facts": true,
+      "correct": true,
+      "grounded": true
+    },
+    "doc-12": {
+      "answered": true,
+      "searched": false,
+      "found_evidence": false,
+      "cited_source": false,
+      "has_facts": true,
+      "correct": false
+    },
+    "doc-13": {
+      "answered": true,
+      "searched": true,
+      "found_evidence": true,
+      "cited_source": true,
+      "has_facts": true,
+      "correct": true,
+      "grounded": true
+    }
+  }
+}
