@@ -6,6 +6,7 @@ import type { User } from "@/lib/api/types";
 /** Test-only API double. Each test adds the handlers it needs. */
 export const server = setupServer(
   http.get("*/health", () => HttpResponse.json({ status: "ok" })),
+  http.get("*/api/v1/mcp/key", () => HttpResponse.json({ created_at: null })),
   // The signed-in shell always loads the sidebar; default to no conversations.
   http.get("*/api/v1/chat/sessions", () => HttpResponse.json([])),
 );

@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.Dependencies import DbSession, shutdown_ingestion_queue
 from app.api.ExceptionHandlers import register_exception_handlers
+from app.api.McpServer import create_mcp_manager
 from app.api.routers import api_router
 from app.application.services.ingestion_service import fail_interrupted_documents
 from app.core.Config import get_settings
@@ -19,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         with SessionLocal() as db:
             if count := fail_interrupted_documents(db, DocumentRepository(db)):
@@ -27,7 +28,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     except SQLAlchemyError:
         # The API still starts without a database, as before.
         logger.warning("Could not check for interrupted documents. Is the database running and migrated?")
-    yield
+    app.state.mcp = create_mcp_manager(app.title, app.version)
+    async with app.state.mcp.run():
+        yield
     shutdown_ingestion_queue()
 
 

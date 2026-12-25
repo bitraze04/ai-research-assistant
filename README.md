@@ -721,6 +721,26 @@ Decisions made while implementing Phase 1:
     contain private text. `GET /api/v1/usage` now includes per-tool
     counts.
 
+### Connecting other AI apps (MCP server)
+
+-   **What it does:** AI apps that support the Model Context Protocol can
+    use the tools above, and `search_documents`, at `POST /api/v1/mcp`
+    (Streamable HTTP). The code is in `app/api/McpServer.py`; tools run
+    through the same `ToolRegistry` as in the chat.
+-   **Connecting:** create a key under **Settings > Connect AI apps**. For
+    Claude Code:
+
+    ``` bash
+    claude mcp add --transport http research http://localhost:8080/api/v1/mcp --header "Authorization: Bearer <key>"
+    ```
+
+-   **Keys:** one per user, shown once and stored as a hash. A key works
+    only for MCP, and login tokens don't work there. Replacing or removing
+    it disconnects every app that uses it. Keys don't expire.
+-   **Not included yet:** using *other* MCP servers from the chat (an MCP
+    client), MCP resources and prompts, and OAuth sign-in, which some apps
+    require instead of a key.
+
 ### Additions for the frontend
 
 -   `PATCH /api/v1/chat/sessions/{session_id}` with `{"title": "..."}`

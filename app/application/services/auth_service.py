@@ -7,14 +7,17 @@ from app.application.interfaces.auth_service import IAuthService
 from app.core.security import (
     create_access_token,
     decode_access_token,
+    generate_mcp_key,
+    hash_mcp_key,
     hash_password,
     verify_dummy_password,
     verify_password,
 )
-from app.domain.dtos.auth import Token, UserCreate
+from app.domain.dtos.auth import McpKeyCreated, Token, UserCreate
 from app.domain.entities.user import User
 from app.domain.exceptions.application_exception import AuthenticationError, ConflictError
 from app.domain.interfaces.user_repository import IUserRepository
+from app.shared.utils.time import utcnow
 
 
 class AuthService(IAuthService):
@@ -53,4 +56,22 @@ class AuthService(IAuthService):
         user = self.users.get_by_id(user_id)
         if user is None or not user.is_active:
             raise AuthenticationError()
+        return user
+
+    def create_mcp_key(self, user: User) -> McpKeyCreated:
+        key = generate_mcp_key()
+        user.mcp_key_hash = hash_mcp_key(key)
+        user.mcp_key_created_at = created_at = utcnow()
+        self.db.commit()
+        return McpKeyCreated(key=key, created_at=created_at)
+
+    def delete_mcp_key(self, user: User) -> None:
+        user.mcp_key_hash = None
+        user.mcp_key_created_at = None
+        self.db.commit()
+
+    def get_user_from_mcp_key(self, key: str) -> User:
+        user = self.users.get_by_mcp_key_hash(hash_mcp_key(key))
+        if user is None or not user.is_active:
+            raise AuthenticationError("This key isn't valid. Create a new one in the app's settings.")
         return user

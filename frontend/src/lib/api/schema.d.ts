@@ -265,6 +265,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mcp/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Key
+         * @description Whether you have a key for connecting AI apps, and since when.
+         */
+        get: operations["get_key_api_v1_mcp_key_get"];
+        put?: never;
+        /**
+         * Create Key
+         * @description Create a key for connecting AI apps. It is shown only once, and replaces
+         *     your previous key, which stops working.
+         */
+        post: operations["create_key_api_v1_mcp_key_post"];
+        /**
+         * Delete Key
+         * @description Disconnect all AI apps by deleting your key.
+         */
+        delete: operations["delete_key_api_v1_mcp_key_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/usage": {
         parameters: {
             query?: never;
@@ -292,7 +321,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Health */
+        /**
+         * Health
+         * @description The process is running. Doesn't check the database: restarting the
+         *     API can't fix a database outage.
+         */
         get: operations["health_health_get"];
         put?: never;
         post?: never;
@@ -507,6 +540,27 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** McpKeyCreated */
+        McpKeyCreated: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Key
+             * @description Shown only now: it can't be retrieved later.
+             */
+            key: string;
+        };
+        /** McpKeyStatus */
+        McpKeyStatus: {
+            /**
+             * Created At
+             * @description When the current key was created; null if there is none.
+             */
+            created_at: string | null;
         };
         /**
          * MessageCreate
@@ -1260,6 +1314,64 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    get_key_api_v1_mcp_key_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpKeyStatus"];
+                };
+            };
+        };
+    };
+    create_key_api_v1_mcp_key_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpKeyCreated"];
+                };
+            };
+        };
+    };
+    delete_key_api_v1_mcp_key_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

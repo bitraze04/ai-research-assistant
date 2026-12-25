@@ -107,6 +107,16 @@ def get_tool_registry(retriever: Annotated[Retriever, Depends(get_retriever)]) -
     return ToolRegistry([*BUILTIN_TOOLS, search_documents_tool(retriever)])
 
 
+def get_mcp_tools(retriever: Annotated[Retriever, Depends(get_retriever)]) -> ToolRegistry:
+    """The tools other AI apps may call over MCP."""
+    return ToolRegistry([*BUILTIN_TOOLS, search_documents_tool(retriever)])
+
+
+def get_tool_repositories(db: DbSession) -> dict:
+    """The data access a ToolContext needs."""
+    return {"chats": ChatRepository(db), "documents": DocumentRepository(db), "chunks": ChunkRepository(db)}
+
+
 # --- services ---------------------------------------------------------------------
 
 

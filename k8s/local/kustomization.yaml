@@ -10,6 +10,6 @@ resources:
 # each tag, so rebuilding an existing one changes nothing.
 images:
   - name: ai-research-api
-    newTag: v2
+    newTag: v3
   - name: ai-research-web
-    newTag: v2
+    newTag: v3

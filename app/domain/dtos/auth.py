@@ -24,6 +24,15 @@ class UserRead(BaseModel):
     updated_at: datetime
 
 
+class McpKeyStatus(BaseModel):
+    created_at: datetime | None = Field(description="When the current key was created; null if there is none.")
+
+
+class McpKeyCreated(BaseModel):
+    key: str = Field(description="Shown only now: it can't be retrieved later.")
+    created_at: datetime
+
+
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"

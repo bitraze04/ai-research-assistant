@@ -436,6 +436,48 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "McpKeyCreated": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "key": {
+            "description": "Shown only now: it can't be retrieved later.",
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "created_at"
+        ],
+        "title": "McpKeyCreated",
+        "type": "object"
+      },
+      "McpKeyStatus": {
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the current key was created; null if there is none.",
+            "title": "Created At"
+          }
+        },
+        "required": [
+          "created_at"
+        ],
+        "title": "McpKeyStatus",
+        "type": "object"
+      },
       "MessageCreate": {
         "description": "A message sent by the user. Assistant messages are created by the backend (Phase 2+).",
         "properties": {
@@ -1688,6 +1730,76 @@
         ]
       }
     },
+    "/api/v1/mcp/key": {
+      "delete": {
+        "description": "Disconnect all AI apps by deleting your key.",
+        "operationId": "delete_key_api_v1_mcp_key_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Key",
+        "tags": [
+          "mcp"
+        ]
+      },
+      "get": {
+        "description": "Whether you have a key for connecting AI apps, and since when.",
+        "operationId": "get_key_api_v1_mcp_key_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpKeyStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Key",
+        "tags": [
+          "mcp"
+        ]
+      },
+      "post": {
+        "description": "Create a key for connecting AI apps. It is shown only once, and replaces\nyour previous key, which stops working.",
+        "operationId": "create_key_api_v1_mcp_key_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpKeyCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Create Key",
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
     "/api/v1/usage": {
       "get": {
         "description": "Language model usage for the current user: requests, tokens, estimated cost.",
@@ -1717,6 +1829,7 @@
     },
     "/health": {
       "get": {
+        "description": "The process is running. Doesn't check the database: restarting the\nAPI can't fix a database outage.",
         "operationId": "health_health_get",
         "responses": {
           "200": {

@@ -17,6 +17,9 @@ class UserRepository(IUserRepository):
     def get_by_email(self, email: str) -> User | None:
         return self.db.scalar(select(User).where(User.email == email))
 
+    def get_by_mcp_key_hash(self, key_hash: str) -> User | None:
+        return self.db.scalar(select(User).where(User.mcp_key_hash == key_hash))
+
     def add(self, user: User) -> User:
         self.db.add(user)
         self.db.flush()
