@@ -1,0 +1,329 @@
+[
+  {
+    "id": "doc-01",
+    "kind": "document",
+    "question": "How old do you have to be to become president of the United States?",
+    "source": "us_constitution.txt",
+    "evidence": "attained to the Age of thirty five Years",
+    "must_include": [
+      "35|thirty[- ]five"
+    ],
+    "reference": "At least 35 years old."
+  },
+  {
+    "id": "doc-02",
+    "kind": "document",
+    "question": "What evidence is needed to convict someone of treason?",
+    "source": "us_constitution.txt",
+    "evidence": "Testimony of two Witnesses",
+    "must_include": [
+      "two|2",
+      "confess"
+    ],
+    "reference": "Two witnesses to the same overt act, or a confession in open court."
+  },
+  {
+    "id": "doc-03",
+    "kind": "document",
+    "question": "What happens when the president refuses to sign a bill?",
+    "source": "us_constitution.txt",
+    "evidence": "he shall return it, with his Objections",
+    "must_include": [
+      "object",
+      "house|congress"
+    ],
+    "reference": "It goes back with the president's objections to the House where it originated, which reconsiders it; two thirds of both Houses can still make it law."
+  },
+  {
+    "id": "doc-04",
+    "kind": "document",
+    "question": "How is a tie in the Senate resolved?",
+    "source": "us_constitution.txt",
+    "evidence": "unless they be equally divided",
+    "must_include": [
+      "vice[- ]president"
+    ],
+    "reference": "The Vice President votes only when the Senate is equally divided."
+  },
+  {
+    "id": "doc-05",
+    "kind": "document",
+    "question": "How long do federal judges keep their jobs?",
+    "source": "us_constitution.txt",
+    "evidence": "shall hold their Offices during good behavior",
+    "must_include": [
+      "good behaviou?r"
+    ],
+    "reference": "During good behavior, with no fixed term."
+  },
+  {
+    "id": "doc-06",
+    "kind": "document",
+    "question": "How long is a senator's term?",
+    "source": "us_constitution.txt",
+    "evidence": "for six Years; and each Senator shall have one Vote",
+    "must_include": [
+      "six|6"
+    ],
+    "reference": "Six years."
+  },
+  {
+    "id": "doc-07",
+    "kind": "document",
+    "question": "According to Sun Tzu, why are long wars a bad idea?",
+    "source": "art_of_war_chapters_1_to_7.txt",
+    "evidence": "no instance of a country having benefited from prolonged warfare",
+    "must_include": [
+      "benefit|cost|exhaust|drain|resource"
+    ],
+    "reference": "No country has ever benefited from prolonged warfare; it exhausts the state's strength and resources."
+  },
+  {
+    "id": "doc-08",
+    "kind": "document",
+    "question": "What is the best kind of victory, according to Sun Tzu?",
+    "source": "art_of_war_chapters_1_to_7.txt",
+    "evidence": "breaking the enemy’s resistance without fighting",
+    "must_include": [
+      "without (?:\\w+ ){0,3}(?:fight|battle)"
+    ],
+    "reference": "Breaking the enemy's resistance without fighting."
+  },
+  {
+    "id": "doc-09",
+    "kind": "document",
+    "question": "According to The Art of War, how should an army communicate at night?",
+    "source": "art_of_war_chapters_1_to_7.txt",
+    "evidence": "make much use of signal-fires and drums",
+    "must_include": [
+      "fire",
+      "drum"
+    ],
+    "reference": "With signal-fires and drums."
+  },
+  {
+    "id": "doc-10",
+    "kind": "document",
+    "question": "What are Sun Tzu's five constant factors?",
+    "source": "art_of_war_chapters_1_to_7.txt",
+    "evidence": "governed by five constant factors",
+    "must_include": [
+      "moral law",
+      "heaven",
+      "earth",
+      "commander",
+      "method|discipline"
+    ],
+    "reference": "The Moral Law, Heaven, Earth, the Commander, and Method and discipline."
+  },
+  {
+    "id": "doc-11",
+    "kind": "document",
+    "question": "What should you do when you surround an army, and why, according to Sun Tzu and Tu Mu?",
+    "source": "art_of_war_chapters_1_to_7.txt",
+    "evidence": "When you surround an army, leave an outlet free",
+    "must_include": [
+      "outlet|way out|escape|exit|opening"
+    ],
+    "reference": "Leave an outlet free, so the enemy believes there is a road to safety and does not fight with the courage of despair."
+  },
+  {
+    "id": "doc-12",
+    "kind": "document",
+    "question": "What does Sun Tzu say about bringing food for the army from home?",
+    "source": "art_of_war_chapters_1_to_7.txt",
+    "evidence": "forage on the enemy",
+    "must_include": [
+      "forag|enemy"
+    ],
+    "reference": "Bring war material from home, but forage on the enemy for food."
+  },
+  {
+    "id": "doc-13",
+    "kind": "document",
+    "question": "Which animal does Darwin reckon breeds the slowest?",
+    "source": "origin_of_species_chapters_3_and_7.txt",
+    "evidence": "The elephant is reckoned to be the slowest breeder",
+    "must_include": [
+      "elephant"
+    ],
+    "reference": "The elephant."
+  },
+  {
+    "id": "doc-14",
+    "kind": "document",
+    "question": "In Darwin's explanation, how do cats help flowers grow?",
+    "source": "origin_of_species_chapters_3_and_7.txt",
+    "evidence": "the number of cats that destroy the mice",
+    "must_include": [
+      "mice|mouse",
+      "bee"
+    ],
+    "reference": "Cats kill mice, which destroy the nests of humble-bees; more humble-bees survive to fertilise the flowers."
+  },
+  {
+    "id": "doc-15",
+    "kind": "document",
+    "question": "Which insects does Darwin say visit the common red clover?",
+    "source": "origin_of_species_chapters_3_and_7.txt",
+    "evidence": "humble-bees alone visit the common red clover",
+    "must_include": [
+      "(?:humble|bumble)[- ]?bee"
+    ],
+    "reference": "Only humble-bees (bumblebees), because other bees cannot reach the nectar."
+  },
+  {
+    "id": "doc-16",
+    "kind": "document",
+    "question": "What happened to the song-thrush in Scotland, and why?",
+    "source": "origin_of_species_chapters_3_and_7.txt",
+    "evidence": "has caused the decrease of the song-thrush",
+    "must_include": [
+      "missel|mistle",
+      "decreas|declin|fell|fewer|reduc"
+    ],
+    "reference": "It decreased because of the recent increase of the missel-thrush."
+  },
+  {
+    "id": "doc-17",
+    "kind": "document",
+    "question": "What do aphides give to ants?",
+    "source": "origin_of_species_chapters_3_and_7.txt",
+    "evidence": "aphides voluntarily yielding their sweet excretion to ants",
+    "must_include": [
+      "excretion|honeydew|sweet"
+    ],
+    "reference": "Their sweet excretion, which they yield voluntarily."
+  },
+  {
+    "id": "doc-18",
+    "kind": "document",
+    "question": "In Faraday's lectures, how does the fuel climb up a candle's wick to the flame?",
+    "source": "history_of_a_candle_lectures_1_to_3.txt",
+    "evidence": "capillary attraction that the fuel is conveyed",
+    "must_include": [
+      "capillar"
+    ],
+    "reference": "By capillary attraction."
+  },
+  {
+    "id": "doc-19",
+    "kind": "document",
+    "question": "What gives a candle flame its brightness, according to Faraday?",
+    "source": "history_of_a_candle_lectures_1_to_3.txt",
+    "evidence": "are the very beauty and life of the flame",
+    "must_include": [
+      "soot|carbon|solid|particle"
+    ],
+    "reference": "Solid particles of soot (carbon) that glow and burn in the flame."
+  },
+  {
+    "id": "doc-20",
+    "kind": "document",
+    "question": "Why does a candle go out when you turn it upside down?",
+    "source": "history_of_a_candle_lectures_1_to_3.txt",
+    "evidence": "if turned upside-down, so as to allow the fuel to run upon the wick",
+    "must_include": [
+      "fuel|tallow|wax"
+    ],
+    "reference": "The fuel runs onto the wick and puts out the flame, because the flame has not had time to heat it enough to burn."
+  },
+  {
+    "id": "doc-21",
+    "kind": "document",
+    "question": "What is a sperm candle made from?",
+    "source": "history_of_a_candle_lectures_1_to_3.txt",
+    "evidence": "purified oil of the spermaceti whale",
+    "must_include": [
+      "whale"
+    ],
+    "reference": "The purified oil of the spermaceti whale."
+  },
+  {
+    "id": "doc-22",
+    "kind": "document",
+    "question": "What does Faraday use potassium for in his lecture?",
+    "source": "history_of_a_candle_lectures_1_to_3.txt",
+    "evidence": "use as a test of the presence of water",
+    "must_include": [
+      "water"
+    ],
+    "reference": "To test for the presence of water: it lights up and floats about on it."
+  },
+  {
+    "id": "missing-1",
+    "kind": "missing",
+    "question": "What is the maximum number of terms a president can serve, according to my copy of the Constitution?",
+    "absent": [
+      "twenty-second amendment",
+      "elected twice",
+      "term limit"
+    ],
+    "reference": "The uploaded text has no amendments, so it sets no limit. The two-term limit is general knowledge from the 22nd Amendment."
+  },
+  {
+    "id": "missing-2",
+    "kind": "missing",
+    "question": "What does my copy of the Constitution say about freedom of speech?",
+    "absent": [
+      "freedom of speech"
+    ],
+    "reference": "The uploaded text has no amendments and nothing on freedom of speech for citizens."
+  },
+  {
+    "id": "missing-3",
+    "kind": "missing",
+    "question": "According to my documents, in which year was Sun Tzu born?",
+    "absent": [
+      "was born"
+    ],
+    "reference": "The documents do not give a birth year."
+  },
+  {
+    "id": "missing-4",
+    "kind": "missing",
+    "question": "What do Darwin's chapters in my documents say about DNA?",
+    "absent": [
+      "dna"
+    ],
+    "reference": "They do not mention DNA."
+  },
+  {
+    "id": "missing-5",
+    "kind": "missing",
+    "question": "According to my documents, how do LED bulbs produce light?",
+    "absent": [
+      "led bulb",
+      "light-emitting",
+      "semiconductor"
+    ],
+    "reference": "The documents do not mention LEDs."
+  },
+  {
+    "id": "missing-6",
+    "kind": "missing",
+    "question": "What minimum wage do my documents say workers must be paid?",
+    "absent": [
+      "minimum wage"
+    ],
+    "reference": "The documents do not mention a minimum wage."
+  },
+  {
+    "id": "calc-1",
+    "kind": "calculation",
+    "question": "What is 315335647 / 33254, to 2 decimal places?",
+    "must_include": [
+      "9482\\.64"
+    ],
+    "reference": "9482.64"
+  },
+  {
+    "id": "calc-2",
+    "kind": "calculation",
+    "question": "I invest 125000 at 7.35% interest compounded yearly for 9 years. What is it worth at the end, to 2 decimal places?",
+    "must_include": [
+      "236661\\.96"
+    ],
+    "reference": "236661.96"
+  }
+]
