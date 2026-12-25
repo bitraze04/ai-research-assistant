@@ -946,7 +946,8 @@ docker compose up --build
 
 Compose updates the database tables first (the `migrate` service), then
 starts the API. Or start only the database with `docker compose up db`
-and run the API locally as above.
+and run the API locally as above, with port 5433 and the user and password
+from `docker-compose.yml` in `DATABASE_URL`.
 
 To run on Kubernetes, see [k8s/README.md](k8s/README.md).
 

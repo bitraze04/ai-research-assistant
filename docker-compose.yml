@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: password
       POSTGRES_DB: ai_research_assistant
     ports:
-      - "5432:5432"
+      - "5433:5432"  # 5433 on your computer, so it can run beside a local PostgreSQL
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
