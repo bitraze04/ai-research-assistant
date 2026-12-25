@@ -1,5 +1,7 @@
 # AI Research & Knowledge Assistant
 
+[![CI](https://github.com/bitraze04/ai-research-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/bitraze04/ai-research-assistant/actions/workflows/ci.yml)
+
 An AI-powered research and knowledge management platform built with
 **FastAPI**. This project is designed to build a practical,
 production-minded application while learning core AI engineering
