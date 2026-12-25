@@ -1,0 +1,10 @@
+# Disk for uploaded documents. It outlives the API pod.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: documents
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 10Gi

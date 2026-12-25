@@ -934,7 +934,8 @@ uvicorn app.main:app --reload
 
 Open `http://localhost:8000/docs` to explore the API.
 
-A health check is available at `GET /health`.
+`GET /health` reports that the API is running; `GET /ready` also checks
+that it can reach the database (503 if not).
 
 To run PostgreSQL and the API together with Docker:
 
@@ -943,8 +944,11 @@ cp .env.example .env   # then set SECRET_KEY
 docker compose up --build
 ```
 
-Or start only the database with `docker compose up db` and run the API
-locally as above.
+Compose updates the database tables first (the `migrate` service), then
+starts the API. Or start only the database with `docker compose up db`
+and run the API locally as above.
+
+To run on Kubernetes, see [k8s/README.md](k8s/README.md).
 
 ## Web Frontend
 

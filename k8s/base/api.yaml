@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  # Keep exactly one. The indexing queue is in memory, and each API start marks
+  # unfinished documents as failed, so a second pod would break the first's work.
+  replicas: 1
+  strategy:
+    type: Recreate # stop the old pod before starting the new one
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000 # lets the app write to the documents disk
+      containers:
+        - name: api
+          image: ai-research-api
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: app-config
+            - secretRef:
+                name: app-secrets
+          volumeMounts:
+            - name: documents
+              mountPath: /app/storage
+          startupProbe: # up to 60 s to start
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe: # restart the pod if this fails
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          readinessProbe: # send no traffic while this fails
+            httpGet: { path: /ready, port: 8000 }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 500m, memory: 1Gi }
+            limits: { memory: 2Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+      volumes:
+        - name: documents
+          persistentVolumeClaim:
+            claimName: documents
+---
+# nginx in the web image forwards to http://api:8000, so keep this name and port.
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  selector:
+    app: api
+  ports:
+    - port: 8000
